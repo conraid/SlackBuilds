@@ -31,9 +31,9 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=playwright-python
 PKGNAM=python-playwright
-SRCVERSION=1.59.0
+SRCVERSION=1.60.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -87,7 +87,6 @@ sed -e "s|driver_version = \".*\"|driver_version = \"$VERSION\"|" -i setup.py
 
 export SETUPTOOLS_SCM_PRETEND_VERSION=$VERSION
 export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PLAYWRIGHT_PYTHON=$VERSION
-
 
 python3 -m build --wheel --no-isolation
 python3 -m installer --destdir "$PKG" dist/*.whl
