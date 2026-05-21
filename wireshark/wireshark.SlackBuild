@@ -25,12 +25,11 @@
 
 set -euo pipefail
 
-cd $(dirname $0)
-CWD=$(pwd)
+cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=wireshark
-VERSION=4.6.5
-BUILD=${BUILD:-2}
+VERSION=4.6.6
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
