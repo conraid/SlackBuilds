@@ -27,23 +27,39 @@
 
 set -euo pipefail
 
+# You must have suricata user and group to run this script
+#
+#  groupadd -g 501 -r suricata
+#  useradd -u 501 -r -d /dev/null -s /bin/false -g suricata suricata
+#
+
+if ! grep -q "^suricata:" /etc/passwd; then
+  echo "You must have a suricata user to run this script"
+  exit 1
+fi
+
+if ! grep -q "^suricata:" /etc/group; then
+  echo "You must have a suricata group to run this script"
+  exit 1
+fi
+
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=suricata
-VERSION=8.0.4
-BUILD=${BUILD:-2}
+VERSION=8.0.5
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="COPYING* ChangeLog LICENSE"
+DOCFILES="COPYING* ChangeLog LICENSE doc/*.txr doc/AUTHORS doc/README doc/news"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -95,21 +111,25 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-# Change magic file path with default slackware magic file path.
-sed -i 's|/usr/share/file/magic|/etc/file/magic.mgc|g' suricata.yaml.in
+# Forza l'uso di runstatedir per evitare il fallback su localstatedir (/var)
+sed -i \
+  -e 's|EXPAND_VARIABLE(localstatedir, e_rundir,.*|e_rundir="/run"|' \
+  -e 's|EXPAND_VARIABLE(localstatedir, e_localstatedir,.*|e_localstatedir="/run/suricata"|' \
+  configure.ac
 
 autoreconf -vfi
 LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
-CFLAGS="$SLKCFLAGS -Wno-error" \
-CXXFLAGS="$SLKCFLAGS -Wno-error" \
-./configure \
+  CFLAGS="$SLKCFLAGS -Wno-error" \
+  CXXFLAGS="$SLKCFLAGS -Wno-error" \
+  ./configure \
   --prefix=/usr \
   --libdir=/usr/lib${LIBDIRSUFFIX} \
   --sysconfdir=/etc \
   --localstatedir=/var \
+  --runstatedir=/run \
   --mandir=/usr/man \
   --infodir=/usr/info \
-  --datarootdir=/usr \
+  --datarootdir=/usr/share \
   --docdir=/usr/doc/$PKGNAM-$VERSION \
   --enable-static=no \
   --enable-shared=yes \
@@ -119,16 +139,15 @@ CXXFLAGS="$SLKCFLAGS -Wno-error" \
   --enable-af-packet \
   --enable-geoip \
   --enable-unix-socket \
-  --enable-python \
   --enable-hiredis \
   --disable-gccmarch-native \
   --enable-ebpf \
   --enable-ebpf-build \
+  --enable-python \
   --host=$ARCH-slackware-linux \
   --build=$ARCH-slackware-linux
 
-make || true
-make # If we give the make command again after an error in documentation generation, the compilation is successful. Mysteries.
+make
 make DESTDIR=$PKG install
 make DESTDIR=$PKG install-conf
 
@@ -143,6 +162,15 @@ if [ -d $PKG/usr/man ]; then
   for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
 fi
 
+sed -i \
+  -e 's|^#pid-file:.*|pid-file: /run/suricata/suricata.pid|' \
+  -e 's:/var/run/:/run/suricata/:g' \
+  -e 's:^#magic-file\: /.*:magic-file\: /etc/file/magic.mgc:' \
+  -e 's/^#run-as:/run-as:/' \
+  -e 's/^#  user:.*/  user: suricata/' \
+  -e 's/^#  group:.*/  group: suricata/' \
+  $PKG/etc/suricata/suricata.yaml
+
 # Rename config files
 rename .config .config.new $PKG/etc/suricata/*.config
 rename .yaml .yaml.new $PKG/etc/suricata/*.yaml
@@ -151,16 +179,27 @@ rename .yaml .yaml.new $PKG/etc/suricata/*.yaml
 install -Dm644 $CWD/rc.suricata $PKG/etc/rc.d/rc.suricata.new
 
 # Install rules files
-install -d $PKG/etc/suricata/rules
-install -m644 rules/*.rules $PKG/etc/suricata/rules/
+install -Dm644 rules/*.rules -t $PKG/etc/suricata/rules/
 
-mv $PKG/usr/doc/$PKGNAM $PKG/usr/doc/$PKGNAM-$VERSION
+# Fixed permissions
+chmod 0750 $PKG/run/suricata
+chmod 0755 $PKG/var/log/suricata
+chmod 0750 $PKG/var/lib/suricata
+chmod 0750 $PKG/usr/share/suricata/rules
+chmod 0750 $PKG/var/lib/suricata/cache/sgh
+chmod 0750 $PKG/var/lib/suricata/data
+
+mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
+shopt -s nullglob
+cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION 2>/dev/null || true
+shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+rm -rf $PKG/usr/share/doc
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then 
-  cat $CWD/slack-required > $PKG/install/slack-required 
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
