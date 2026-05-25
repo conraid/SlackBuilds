@@ -32,20 +32,20 @@ set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=redis
-VERSION=8.6.3
+VERSION=8.8.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="00-RELEASENOTES BUGS CONTRIBUTING COPYING MANIFESTO README"
+DOCFILES="00-RELEASENOTES BUGS INSTALL MANIFESTO *.md REDIS*"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -97,6 +97,11 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
+# Fix modules lib path
+sed -i "/INSTALL_DIR/s|lib|lib${LIBDIRSUFFIX}|" modules/common.mk
+
+# Use IGNORE_MISSING_DEPS=1 because the build system does not recognize Slackware
+export BUILD_WITH_MODULES=yes BUILD_TLS=yes IGNORE_MISSING_DEPS=1
 make CFLAGS="$SLKCFLAGS"
 make PREFIX=$PKG/usr install
 
@@ -113,15 +118,14 @@ find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r st
 mkdir -p $PKG/etc/redis
 sed -e 's|^daemonize no|daemonize yes|' \
   -e 's|^dir \.|dir /var/lib/redis|' \
-  -e 's|^logfile stdout|logfile /var/log/redis.log|' \
-  -e 's|^# bind 127.0.0.1|bind 127.0.0.1|' \
-  -e 's|^tcp-keepalive 0|tcp-keepalive 60|' \
+  -e 's|^logfile ""|logfile /var/log/redis/redis.log|' \
   -e 's|^# unixsocket|unixsocket|' \
   redis.conf > $PKG/etc/redis/redis.conf.new
-install -Dm0644 sentinel.conf $PKG/etc/redis/sentinel.conf.new
+install -Dm644 sentinel.conf $PKG/etc/redis/sentinel.conf.new
 
-# Create data directory.
-install -dm0700 $PKG/var/lib/redis
+# Create data and log directory.
+install -dm700 $PKG/var/lib/redis
+install -dm755 $PKG/var/log/redis
 
 # Install init script.
 install -Dm644 $CWD/files/rc.redis $PKG/etc/rc.d/rc.redis.new
@@ -138,6 +142,9 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
