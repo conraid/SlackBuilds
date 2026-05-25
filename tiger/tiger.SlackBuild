@@ -36,7 +36,7 @@ PRGNAM=tiger
 PKGNAM=${PRGNAM,,}
 SRCVERSION=3.2.4rc1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -144,7 +144,6 @@ fi
 
 # Install configuration files (thanks to SBo):
 install -Dm644 $CWD/files/tiger.cron $PKG/etc/cron.d/tiger.new
-install -Dm640 $CWD/files/tiger.ignore $PKG/etc/tiger/tiger.ignore.new
 install -Dm640 $CWD/files/tiger.default $PKG/etc/default/tiger.new
 
 for file in $PKG/etc/tiger/*; do
