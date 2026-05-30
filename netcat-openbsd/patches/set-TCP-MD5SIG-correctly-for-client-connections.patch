@@ -7,7 +7,7 @@ Subject: Fix TCP MD5SIG for client connections
  1 file changed, 26 insertions(+), 8 deletions(-)
 
 diff --git a/netcat.c b/netcat.c
-index af3559e..d5aaaea 100644
+index 3e82d79..f7425f2 100644
 --- a/netcat.c
 +++ b/netcat.c
 @@ -46,6 +46,9 @@
@@ -35,7 +35,7 @@ index af3559e..d5aaaea 100644
  int	unix_connect(char *);
  int	unix_listen(char *);
 -void	set_common_sockopts(int, int);
-+void	set_common_sockopts(int, const struct sockaddr *);
++void	set_common_sockopts(int, const struct sockaddr *, socklen_t);
  int	process_tos_opt(char *, int *);
  #ifdef HAVE_TLS
  int	process_tls_opt(char *, int *);
@@ -51,37 +51,37 @@ index af3559e..d5aaaea 100644
  			Sflag = 1;
  #else
  			errx(1, "no TCP MD5 signature support available");
-@@ -1166,7 +1175,7 @@ remote_connect(const char *host, const char *port, struct addrinfo hints,
+@@ -1168,7 +1177,7 @@ remote_connect(const char *host, const char *port, struct addrinfo hints,
  			freeaddrinfo(ares);
  		}
  
 -		set_common_sockopts(s, res->ai_family);
-+		set_common_sockopts(s, res->ai_addr);
++		set_common_sockopts(s, res->ai_addr, res->ai_addrlen);
  
  		if (ipaddr != NULL) {
  			herr = getnameinfo(res->ai_addr, res->ai_addrlen,
-@@ -1341,7 +1350,7 @@ local_listen(const char *host, const char *port, struct addrinfo hints)
+@@ -1343,7 +1352,7 @@ local_listen(const char *host, const char *port, struct addrinfo hints)
  			err(1, NULL);
  #endif
  
 -		set_common_sockopts(s, res->ai_family);
-+		set_common_sockopts(s, res->ai_addr);
++		set_common_sockopts(s, res->ai_addr, res->ai_addrlen);
  
  		if (bind(s, (struct sockaddr *)res->ai_addr,
  		    res->ai_addrlen) == 0)
-@@ -1915,9 +1924,10 @@ connection_info(const char *host, const char *port, const char *proto,
+@@ -1922,9 +1931,10 @@ connection_info(const char *host, const char *port, const char *proto,
  }
  
  void
 -set_common_sockopts(int s, int af)
-+set_common_sockopts(int s, const struct sockaddr* sa)
++set_common_sockopts(int s, const struct sockaddr* sa, socklen_t sa_len)
  {
  	int x = 1;
 +	int af = sa->sa_family;
  
  #ifdef SO_BROADCAST
  	if (bflag) {
-@@ -1928,10 +1938,18 @@ set_common_sockopts(int s, int af)
+@@ -1935,10 +1945,18 @@ set_common_sockopts(int s, int af)
  			err(1, NULL);
  	}
  #endif
@@ -92,7 +92,7 @@ index af3559e..d5aaaea 100644
 -		    &x, sizeof(x)) == -1)
 +		struct tcp_md5sig sig;
 +		memset(&sig, 0, sizeof(sig));
-+		memcpy(&sig.tcpm_addr, sa, sizeof(struct sockaddr_storage));
++		memcpy(&sig.tcpm_addr, sa, sa_len);
 +		sig.tcpm_keylen = TCP_MD5SIG_MAXKEYLEN < strlen(Sflag_password)
 +		    ? TCP_MD5SIG_MAXKEYLEN
 +		    : strlen(Sflag_password);
