@@ -30,7 +30,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=keybase
 PKGNAM="${PRGNAM,,}"-bin
-VERSION=6.6.2
+VERSION=6.6.3
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -90,7 +90,6 @@ rm -rf $PKG/usr/lib/systemd # Removed systemd
 rm -rf $PKG/etc/apt # Removed apt files
 mv $PKG/usr/lib $PKG/usr/lib64 # in slackware mozilla is under lib64
 
-
 find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
 find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
 
@@ -100,6 +99,9 @@ cp $PKG/opt/keybase/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 cd $PKG
