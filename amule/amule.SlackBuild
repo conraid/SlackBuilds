@@ -29,11 +29,11 @@ set -euo pipefail
 
 cd $(dirname $0) ; CWD=$(pwd)
 
-PRGNAM=aMule
+PRGNAM=amule
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.3.3
+SRCVERSION=3.0.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-27}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -45,7 +45,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -72,7 +72,7 @@ rm -rf $PKG
 mkdir -p $TMP $PKG $OUTPUT
 cd $TMP
 rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.xz
+tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.gz
 cd $PRGNAM-$SRCVERSION
 
 chown -R root:root .
@@ -97,9 +97,6 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-# Fix CMAKE MINIMUM in included projects
-sed -i '/CMAKE_MINIMUM_REQUIRED/d' src/libs/ec/abstracts/CMakeLists.txt
-
 mkdir -p build
 cd build
 cmake -Wno-dev \
@@ -119,8 +116,8 @@ cmake -Wno-dev \
   -DBUILD_WXCAS=ON \
   -DBUILD_FILEVIEW=ON \
   -DENABLE_NLS=ON \
+  -DENABLE_IP2COUNTRY=ON \
   -DBUILD_TESTING=OFF \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   ..
 
 make
