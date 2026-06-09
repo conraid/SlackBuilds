@@ -31,9 +31,9 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=cryptopp
 PKGNAM=cryptopp-static
-SRCVERSION=890
-VERSION=$(echo $SRCVERSION |sed 's/./&./g; s/\.$//')
-BUILD=${BUILD:-1}
+VERSION=8.9.0
+SRCVERSION=${VERSION//./}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
