@@ -29,9 +29,10 @@ set -euo pipefail
 
 cd $(dirname $0) ; CWD=$(pwd)
 
+PRGNAM=libtorrent
 PKGNAM=libtorrent-rasterbar
-VERSION=2.0.12
-BUILD=${BUILD:-2}
+VERSION=2.0.13
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -69,9 +70,36 @@ fi
 rm -rf $PKG
 mkdir -p $TMP $PKG $OUTPUT
 cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz
-cd $PKGNAM-$VERSION
+rm -rf $PKGNAM-$VERSION $PRGNAM-$VERSION
+tar xvf $CWD/$PKGNAM-$VERSION.tar.gz || tar xvf $CWD/$PRGNAM-$VERSION.tar.gz
+cd $PKGNAM-$VERSION || cd $PRGNAM-$VERSION
+
+REPO_URL="https://github.com/arvidn/libtorrent.git"
+get_submodule_hash() {
+  curl -s "https://api.github.com/repos/arvidn/libtorrent/git/trees/v${VERSION}?recursive=1" | \
+    jq -r --arg PATH "$1" '.tree[] | select(.path==$PATH) | .sha'
+}
+
+# Check and clone try_signal
+if [ -z "$(find deps/try_signal -mindepth 1 -print -quit)" ]; then
+  COMMIT_TRY_SIGNAL=$(get_submodule_hash "deps/try_signal")
+  git clone https://github.com/arvidn/try_signal deps/try_signal
+  echo git -C deps/try_signal checkout "$COMMIT_TRY_SIGNAL"
+fi
+
+# Check and clone boost-asio-gnutls
+if [ -z "$(find deps/asio-gnutls -mindepth 1 -print -quit)" ]; then
+  COMMIT_ASIO=$(get_submodule_hash "deps/asio-gnutls")
+  git clone https://github.com/paullouisageneau/boost-asio-gnutls deps/asio-gnutls
+  git -C deps/asio-gnutls checkout "$COMMIT_ASIO"
+fi
+
+# Check and clone libsimulator
+if [ -z "$(find simulation/libsimulator -mindepth 1 -print -quit)" ]; then
+  COMMIT_SIMULATOR=$(get_submodule_hash "simulation/libsimulator")
+  git clone https://github.com/arvidn/libsimulator simulation/libsimulator
+  git -C simulation/libsimulator checkout "$COMMIT_SIMULATOR"
+fi
 
 chown -R root:root .
 find -L . \
@@ -131,6 +159,9 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
