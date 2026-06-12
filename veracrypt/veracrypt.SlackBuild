@@ -2,7 +2,7 @@
 #
 # Slackware build script for veracrypt
 #
-# Copyright 2019-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2019-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -31,9 +31,9 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=VeraCrypt
 PKGNAM="${PRGNAM,,}"
-SRCVERSION=1.26.24
+SRCVERSION=1.26.29
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -45,7 +45,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -90,32 +90,43 @@ if [ -e $CWD/patches ]; then
   done
 fi
 
+SOURCE_DATE_HEADER="/tmp/pkg/VeraCrypt-$SRCVERSION/src/Common/Tcdefs.h"
+
+if [ -f "$SOURCE_DATE_HEADER" ]; then
+  SOURCE_DATE_EPOCH=$(stat -c %Y "$SOURCE_DATE_HEADER")
+else
+  SOURCE_DATE_EPOCH=$(date -d "2026-01-15" +%s)
+fi
+export SOURCE_DATE_EPOCH
+
 cd src
-make \
-TC_EXTRA_LDFLAGS+="-ldl -L/usr/lib$LIBDIRSUFFIX" \
-TC_EXTRA_CFLAGS="$SLKCFLAGS -maes" \
-TC_EXTRA_CXXFLAGS="$SLKCFLAGS -maes"
+make NOTEST=1 \
+  TC_EXTRA_LDFLAGS+="-ldl -L/usr/lib$LIBDIRSUFFIX" \
+  TC_EXTRA_CFLAGS="$SLKCFLAGS -maes" \
+  TC_EXTRA_CXXFLAGS="$SLKCFLAGS -maes"
 
 install -Dsm755 Main/$PKGNAM $PKG/usr/bin/$PKGNAM
 
-make NOGUI=1 clean
+make clean
 make NOGUI=1 NOTEST=1  \
-TC_EXTRA_LDFLAGS+="-ldl -L/usr/lib$LIBDIRSUFFIX" \
-TC_EXTRA_CFLAGS="$SLKCFLAGS -maes" \
-TC_EXTRA_CXXFLAGS="$SLKCFLAGS -maes"
+  TC_EXTRA_LDFLAGS+="-ldl -L/usr/lib$LIBDIRSUFFIX" \
+  TC_EXTRA_CFLAGS="$SLKCFLAGS -maes" \
+  TC_EXTRA_CXXFLAGS="$SLKCFLAGS -maes"
 
 install -Dsm755 Main/$PKGNAM $PKG/usr/bin/$PKGNAM-nox
 
 cd ..
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
+shopt -s nullglob
 cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then 
-  cat $CWD/slack-required > $PKG/install/slack-required 
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
