@@ -1,0 +1,35 @@
+diff -Naupr a/pts-core/objects/phodevi/components/phodevi_memory.php b/pts-core/objects/phodevi/components/phodevi_memory.php
+--- a/pts-core/objects/phodevi/components/phodevi_memory.php	2026-06-13 12:08:40.000000000 +0200
++++ b/pts-core/objects/phodevi/components/phodevi_memory.php	2026-06-15 14:31:03.912733520 +0200
+@@ -258,7 +258,8 @@ class phodevi_memory extends phodevi_dev
+ 			else
+ 			{
+ 				$t = !isset($mem_size[0]) || empty($mem_size[0]) ? 0 : str_replace(array(' MB', ' GB'), '', $mem_size[0]);
+-				if(($mem_count * $t) != phodevi::read_property('memory', 'capacity') && phodevi::read_property('memory', 'capacity') % $t == 0)
++                //if(($mem_count * $t) != phodevi::read_property('memory', 'capacity') && phodevi::read_property('memory', 'capacity') % $t == 0)
++                if($t > 0 && ($mem_count * $t) != phodevi::read_property('memory', 'capacity') && phodevi::read_property('memory', 'capacity') % $t == 0)
+ 				{
+ 					// This makes sure the correct number of RAM modules is reported...
+ 					// On at least Linux with dmidecode on an AMD Opteron multi-socket setup it's only showing the data for one socket
+@@ -291,8 +292,9 @@ class phodevi_memory extends phodevi_dev
+ 					$product_string .= ' ' . $mem_part;
+ 				}
+ 
+-				if(is_numeric($mem_size[0]) && stripos($mem_size[0], 'b') === false)
+-				{
++                //if(is_numeric($mem_size[0]) && stripos($mem_size[0], 'b') === false)
++                if(isset($mem_size[0]) && is_numeric($mem_size[0]) && stripos($mem_size[0], 'b') === false)
++                {
+ 					if($mem_size[0] >= 1024)
+ 					{
+ 						$mem_size[0] .= 'MB';
+@@ -303,7 +305,8 @@ class phodevi_memory extends phodevi_dev
+ 					}
+ 				}
+ 
+-				$mem_string = $mem_count . ' x ' . $mem_size[0] . ' ' . $mem_prefix . $product_string;
++                //$mem_string = $mem_count . ' x ' . $mem_size[0] . ' ' . $mem_prefix . $product_string;
++                $mem_string = $mem_count . ' x ' . ($mem_size[0] ?? 'Unknown') . ' ' . $mem_prefix . $product_string;
+ 			}
+ 		}
+ 
