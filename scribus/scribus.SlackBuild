@@ -30,9 +30,9 @@ set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=scribus
-SRCVERSION=1.6.6
-VERSION=$(echo $SRCVERSION)
-BUILD=${BUILD:-3}
+SRCVERSION=bba692b08006dd34c44b32f95dc7c1d0acf38be5
+VERSION=${SRCVERSION:0:7}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -88,10 +88,6 @@ if [ -e $CWD/patches ]; then
   fi
 fi
 
-sed -i -e 's|WANT_CPP17|WANT_CPP20|g' \
-       -e 's|CMAKE_CXX_STANDARD 17|CMAKE_CXX_STANDARD 20|g' \
-       CMakeLists.txt
-
 mkdir -p build
 cd build
 cmake \
@@ -109,7 +105,7 @@ cmake \
   -D HAVE_PYTHON=ON \
   -D WANT_DISTROBUILD=ON \
   -D WITH_PODOFO=ON \
-  -D WANT_CPP20=ON \
+  -D WANT_CPP23=ON \
   -D WANT_HUNSPELL=ON \
   -D WANT_GRAPHICSMAGICK=ON \
   ..
@@ -131,8 +127,8 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then 
-  cat $CWD/slack-required > $PKG/install/slack-required 
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
