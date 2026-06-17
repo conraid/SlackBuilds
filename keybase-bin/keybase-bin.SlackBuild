@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=keybase
 PKGNAM="${PRGNAM,,}"-bin
 VERSION=6.6.3
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -41,7 +41,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -88,7 +88,7 @@ find . \
 rm -rf $PKG/usr/share/doc # Removed debian changelog
 rm -rf $PKG/usr/lib/systemd # Removed systemd
 rm -rf $PKG/etc/apt # Removed apt files
-mv $PKG/usr/lib $PKG/usr/lib64 # in slackware mozilla is under lib64
+mv $PKG/usr/lib $PKG/usr/lib64 # in slackware, mozilla is under lib64
 
 find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
 find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
