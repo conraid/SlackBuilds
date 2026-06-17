@@ -23,14 +23,13 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 
-
 set -euo pipefail
 
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=tellico
-VERSION=4.1.5
-BUILD=${BUILD:-3}
+VERSION=4.2
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +41,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -101,11 +100,10 @@ cmake \
   -DCMAKE_CXX_FLAGS:STRING="$SLKCFLAGS" \
   -DCMAKE_BUILD_TYPE=none \
   -DCMAKE_INSTALL_PREFIX=/usr \
-  -DMAN_INSTALL_DIR=/usr/man \
-  -DSYSCONF_INSTALL_DIR=/etc \
-  -DHTML_INSTALL_DIR=/usr/doc/HTML \
   -DBUILD_TESTING=OFF \
-  -DBUILD_WITH_QT6=OFF \
+  -DBUILD_WITH_QT6=ON \
+  -DKDE_INSTALL_MANDIR=/usr/man \
+  -DKDE_INSTALL_DOCBUNDLEDIR=/usr/doc/HTML \
   ..
 
 make
