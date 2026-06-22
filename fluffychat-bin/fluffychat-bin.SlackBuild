@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=fluffychat
 PKGNAM="${PRGNAM,,}"-bin
-SRCVERSION=2.6.0
+SRCVERSION=2.7.1
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -43,7 +43,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -70,11 +70,11 @@ rm -rf $PKG
 mkdir -p $TMP $PKG $OUTPUT
 cd $TMP
 
-mkdir -p $PKG/usr/share/$PKGNAM
-tar xvf $CWD/fluffychat-linux-x64.tar.gz -C $PKG/usr/share/$PKGNAM
+mkdir -p $PKG/usr/share/$PRGNAM
+tar xvf $CWD/fluffychat-linux-x64.tar.gz -C $PKG/usr/share/$PRGNAM
 
 mkdir -p ${PKG}/usr/bin
-ln -s /usr/share/$PKGNAM/$PRGNAM ${PKG}/usr/bin/${PRGNAM}
+ln -s /usr/share/$PRGNAM/$PRGNAM ${PKG}/usr/bin/${PRGNAM}
 
 cd $PKG
 chown -R root:root .
@@ -87,6 +87,11 @@ find . \
 find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
 find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
 
+# Clean up hardcoded RPATHs
+if [ -x /usr/bin/patchelf ]; then
+  find $PKG/usr/share/fluffychat -type f \( -name "fluffychat" -o -name "*.so" \) -exec patchelf --shrink-rpath {} \;
+fi
+
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
   for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
@@ -97,14 +102,16 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+
 if [ -e $CWD/slack-required ]; then
   cat $CWD/slack-required > $PKG/install/slack-required
 fi
+
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 mkdir -p $PKG/usr/share/applications
-sed "s/%VERSION%/$VERSION/" $CWD/files/$PKGNAM.desktop > $PKG/usr/share/applications/$PKGNAM.desktop
-install -Dm644 ${PKG}/usr/share/${PKGNAM}/data/flutter_assets/assets/favicon.png ${PKG}/usr/share/pixmaps/${PKGNAM}.png
+sed "s/%VERSION%/$VERSION/" $CWD/files/$PRGNAM.desktop > $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 ${PKG}/usr/share/${PRGNAM}/data/flutter_assets/assets/logo/mini/logo_mini.png ${PKG}/usr/share/pixmaps/${PRGNAM}.png
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
