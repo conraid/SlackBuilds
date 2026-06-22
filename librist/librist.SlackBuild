@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=librist
 PKGNAM=${PRGNAM,,}
-SRCVERSION=0.2.17
+SRCVERSION=0.2.18
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -45,7 +45,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -97,8 +97,8 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-export CFLAGS="$SLKCFLAGS"
-export CXXFLAGS="$SLKCFLAGS"
+export CFLAGS="$SLKCFLAGS -Wno-overlength-strings"
+export CXXFLAGS="$SLKCFLAGS -Wno-overlength-strings"
 mkdir meson-build
 cd meson-build
 meson setup \
@@ -121,6 +121,7 @@ meson setup \
   -D                b_lto=true \
   -D                b_pie=true \
   -D                builtin_mbedtls=true \
+  -D                c_std=gnu99 \
   ..
 
 ninja
