@@ -2,7 +2,7 @@
 #
 # Slackware build script for p0f
 #
-# Copyright 2013-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2013-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 #
 set -euo pipefail
 
@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=p0f
 VERSION=3.09b
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -43,7 +43,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -81,25 +81,27 @@ find . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e $CWD/patches/ ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
-    done
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ -z "$PATCH" ] && continue
+      [ "${PATCH#\#}" != "$PATCH" ] && continue
+      patch -p1 -i "$CWD/patches/$PATCH"
+    done < "$CWD/patches/series"
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD"/patches/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
 
 # Set path and flags
 sed -i -e 's|/usr/local/include/|/usr/include/|g' \
-       -e "s|/usr/local/lib/|/usr/lib${LIBDIRSUFFIX}/|g" \
-       -e "s| -O3||g" \
-       -e 's|-g -ggdb||g' \
-       -e "s|\$CFLAGS|$SLKCFLAGS -Wno-builtin-declaration-mismatch|" \
-       build.sh
+  -e "s|/usr/local/lib/|/usr/lib${LIBDIRSUFFIX}/|g" \
+  -e "s| -O3||g" \
+  -e 's|-g -ggdb||g' \
+  -e "s|\$CFLAGS|$SLKCFLAGS -Wno-builtin-declaration-mismatch|" \
+  build.sh
 
 # Set default location of fingerprint file:
 sed -i 's|"p0f.fp"|"/etc/p0f/p0f.fp"|' config.h
@@ -109,21 +111,26 @@ sed -i "s|-g -ggdb|${SLKCFLAGS} -Wno-builtin-declaration-mismatch|g" tools/Makef
 
 make
 cd tools
-  make p0f-client
-  make p0f-sendsyn
-  make p0f-sendsyn6
+make p0f-client
+make p0f-sendsyn
+make p0f-sendsyn6
 cd -
 
 install -Dsm755 p0f "$PKG/usr/sbin/p0f"
 install -Dm644 p0f.fp "$PKG/etc/p0f/p0f.fp.new"
-install -m755 tools/{p0f-client,p0f-sendsyn,p0f-sendsyn6} "$PKG/usr/sbin"
+install -m755 tools/{p0f-client,p0f-sendsyn,p0f-sendsyn6} -t "$PKG/usr/sbin"
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
+shopt -s nullglob
 cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 cd $PKG
