@@ -1,0 +1,96 @@
+#!/bin/sh
+#
+# /etc/rc.d/rc.h2o
+# Start/stop/restart the H2O web server.
+#
+
+# Strict error handling as per standard configurations
+set -euo pipefail
+
+# Define binary and configuration paths
+H2O_BIN="/usr/bin/h2o"
+H2O_CONF="/etc/h2o/h2o.conf"
+PID_FILE="/var/run/h2o.pid"
+
+# Ensure the binary exists before proceeding
+if [ ! -x "$H2O_BIN" ]; then
+  echo "Error: $H2O_BIN is not executable or does not exist."
+  exit 1
+fi
+
+h2o_start() {
+  echo "Starting H2O web server... "
+  if [ -f "$PID_FILE" ]; then
+    # Check if the process listed in the PID file is actually running
+    if kill -0 "$(cat "$PID_FILE")" 2> /dev/null; then
+      echo "H2O is already running."
+      return 0
+    else
+      # Stale PID file found, remove it safely
+      rm -f "$PID_FILE"
+    fi
+  fi
+
+  # Launch H2O as a daemon using its built-in configuration option
+  # Note: H2O must be configured to write its PID to $PID_FILE inside h2o.conf
+  "$H2O_BIN" -m daemon -c "$H2O_CONF"
+}
+
+h2o_stop() {
+  echo "Stopping H2O web server... "
+  if [ -f "$PID_FILE" ]; then
+    local PID
+    PID=$(cat "$PID_FILE")
+
+    # Send SIGTERM to the master process
+    kill "$PID"
+
+    # Wait for the process to clean up and exit
+    while kill -0 "$PID" 2> /dev/null; do
+      sleep 0.5
+    done
+    rm -f "$PID_FILE"
+    echo "Stopped."
+  else
+    echo "H2O is not running (PID file missing)."
+  fi
+}
+
+h2o_status() {
+  if [ -f "$PID_FILE" ]; then
+    local PID
+    PID=$(cat "$PID_FILE")
+    if kill -0 "$PID" 2> /dev/null; then
+      echo "H2O is running (PID: $PID)."
+      return 0
+    fi
+  fi
+  echo "H2O is stopped."
+  return 3
+}
+
+h2o_restart() {
+  h2o_stop
+  sleep 1
+  h2o_start
+}
+
+# Parse command line arguments
+case "${1:-}" in
+  'start')
+    h2o_start
+    ;;
+  'stop')
+    h2o_stop
+    ;;
+  'restart')
+    h2o_restart
+    ;;
+  'status')
+    h2o_status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac

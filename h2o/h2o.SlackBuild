@@ -20,7 +20,7 @@
 # See the GNU General Public License for more details.
 
 # You may have received a copy of the GNU General Public License along
-# with this program (most likely, a file named COPYING).  If not, see
+# with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=h2o
 PKGNAM=${PRGNAM,,}
-SRCVERSION=f12fb3cca02ba31e89c87bc90041fe800dbed3f2
+SRCVERSION=60c3932fc3f1647f8129098a7567ea504cb579b4
 VERSION=${SRCVERSION:0:7}
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -42,30 +42,30 @@ OUTPUT=${OUTPUT:-/tmp}
 DOCFILES="LICENSE *.md"
 
 if [ -z ${ARCH:=""} ]; then
-  case "$( uname -m )" in
-    i?86) ARCH=i686 ;;
-    arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
-  esac
+ case "$( uname -m )" in
+   i?86) ARCH=i686 ;;
+   arm*) ARCH=arm ;;
+   *) ARCH=$( uname -m ) ;;
+ esac
 fi
 
 # If the variable PRINT_PACKAGE_NAME is set, then this script will report what
 # the name of the created package would be, and then exit. This information
 # could be useful to other scripts.
 if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
-  echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
-  exit 0
+ echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
+ exit 0
 fi
 
 if [ "$ARCH" = "i686" ]; then
-  SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-  LIBDIRSUFFIX=""
+ SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
+ LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
+ SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+ LIBDIRSUFFIX="64"
 else
-  SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
+ SLKCFLAGS="-O2"
+ LIBDIRSUFFIX=""
 fi
 
 rm -rf $PKG
@@ -77,24 +77,24 @@ cd $PRGNAM-$SRCVERSION
 
 chown -R root:root .
 find . \
-  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
-  -exec chmod 755 {} \; -o \
-  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
-  -exec chmod 644 {} \;
+ \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+ -exec chmod 755 {} \; -o \
+ \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+ -exec chmod 644 {} \;
 
 # Apply patches
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
-  if [ -f "$CWD/patches/series" ]; then
-    while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
-      [ "${PATCH#\#}" != "$PATCH" ] && continue
-      patch -p1 -i "$CWD/patches/$PATCH"
-    done < "$CWD/patches/series"
-  else
-    for PATCH in "$CWD"/patches/*.patch; do
-      patch -p1 -i "$PATCH"
-    done
-  fi
+ if [ -f "$CWD/patches/series" ]; then
+   while IFS= read -r PATCH; do
+     [ -z "$PATCH" ] && continue
+     [ "${PATCH#\#}" != "$PATCH" ] && continue
+     patch -p1 -i "$CWD/patches/$PATCH"
+   done < "$CWD/patches/series"
+ else
+   for PATCH in "$CWD"/patches/*.patch; do
+     patch -p1 -i "$PATCH"
+   done
+ fi
 fi
 
 # fixed docdir
@@ -103,15 +103,19 @@ sed -i "s|\${CMAKE_INSTALL_DATAROOTDIR}/doc/h2o|/usr/doc/$PKGNAM-$VERSION|" CMak
 mkdir -p build
 cd build
 cmake -Wno-dev \
-  -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DCMAKE_INSTALL_DOCDIR=/usr/doc/$PKGNAM-$VERSION \
-  -DCMAKE_INSTALL_MANDIR=/usr/man \
-  -DBUILD_SHARED_LIBS=ON \
-  -DWITH_BUNDLED_SSL=OFF \
-  -DWITH_MRUBY=ON \
-  ..
+ -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
+ -DCMAKE_BUILD_TYPE=Release \
+ -DCMAKE_INSTALL_PREFIX=/usr \
+ -DCMAKE_INSTALL_DOCDIR=/usr/doc/$PKGNAM-$VERSION/html \
+ -DCMAKE_INSTALL_MANDIR=/usr/man \
+ -DCMAKE_INSTALL_LOCALSTATEDIR=/var \
+ -DCMAKE_INSTALL_SYSCONFDIR=/etc/h2o \
+ -DCMAKE_INSTALL_FULL_SYSCONFDIR=/etc/h2o \
+ -DBUILD_SHARED_LIBS=ON \
+ -DWITH_MRUBY=ON \
+ -DWITHOUT_LIBS=OFF \
+ -DLIBC_BACKTRACE_LIB=ON \
+ ..
 
 make
 make DESTDIR=$PKG install
@@ -124,12 +128,17 @@ find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cu
 find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+ find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
+ for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
 fi
 
-# Install config file
-install -Dm644 examples/h2o/h2o.conf "$PKG/etc/h2o.conf.new"
+# Install config file, examples and doc_root
+install -Dm644 "$CWD/files/h2o.conf" "$PKG/etc/h2o/h2o.conf.new"
+install -Dm644 examples/h2o/* -t "$PKG/etc/h2o/examples/h2o/"
+install -Dm644 examples/doc_root/* -t "$PKG/var/www/h2o/doc_root"
+
+# Install init script
+install -Dm644 "$CWD/files/rc.h2o" "$PKG/etc/rc.d/rc.h2o.new"
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
@@ -140,9 +149,9 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
 if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+ cat $CWD/slack-required > $PKG/install/slack-required
 fi
-  cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
