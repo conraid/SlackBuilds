@@ -20,7 +20,7 @@
 # See the GNU General Public License for more details.
 
 # You may have received a copy of the GNU General Public License along
-# with this program (most likely, a file named COPYING).  If not, see
+# with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=autoprefixer
 PKGNAM=node-postcss-autoprefixer
-VERSION=10.5.0
+VERSION=10.5.1
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -41,19 +41,19 @@ OUTPUT=${OUTPUT:-/tmp}
 DOCFILES="*.md LICENSE"
 
 if [ -z ${ARCH:=""} ]; then
-  case "$( uname -m )" in
-    i?86) ARCH=i686 ;;
-    arm*) ARCH=arm ;;
-    *) ARCH=$( uname -m ) ;;
-  esac
+ case "$( uname -m )" in
+  i?86) ARCH=i686 ;;
+  arm*) ARCH=arm ;;
+  *) ARCH=$( uname -m ) ;;
+ esac
 fi
 
 # If the variable PRINT_PACKAGE_NAME is set, then this script will report what
 # the name of the created package would be, and then exit. This information
 # could be useful to other scripts.
 if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
-  echo "$PKGNAM-$VERSION-$ARCH-${BUILD}${TAG}.txz"
-  exit 0
+ echo "$PKGNAM-$VERSION-$ARCH-${BUILD}${TAG}.txz"
+ exit 0
 fi
 
 [ "$ARCH" = "x86_64" ] && LIBDIRSUFFIX="64" || LIBDIRSUFFIX=""
@@ -67,10 +67,10 @@ cd $PRGNAM-$VERSION
 
 chown -R root:root .
 find . \
-  \( -perm 777 -o -perm 775 -o -perm 711 -o -perm 555 -o -perm 511 \) \
-  -exec chmod 755 {} \+ -o \
-  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
-  -exec chmod 644 {} \+
+ \( -perm 777 -o -perm 775 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+ -exec chmod 755 {} \+ -o \
+ \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+ -exec chmod 644 {} \+
 
 mkdir -p $PKG/usr/lib$LIBDIRSUFFIX
 DESTDIR=$PKG npm install --user root --location=global $(npm pack | tail -1)
@@ -83,10 +83,10 @@ find $PKG/usr \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
 # Remove occurrences of $PKG
 find $PKG -name "package.json" \
-  -exec sed -e "s|$TMP/$PRGNAM-build||" \
-  -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
-  -e "s|$CWD||g" \
-  -i '{}' \;
+ -exec sed -e "s|$TMP/$PRGNAM-build||" \
+ -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
+ -e "s|$CWD||g" \
+ -i '{}' \;
 
 # Remove root node_modules
 rm -rf $PKG/usr/lib${LIBDIRSUFFIX}/node_modules/root/
@@ -100,7 +100,7 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
 if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+ cat $CWD/slack-required > $PKG/install/slack-required
 fi
 
 cd $PKG
