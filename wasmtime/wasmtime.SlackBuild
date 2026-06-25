@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=wasmtime
 PKGNAM=${PRGNAM,,}
-SRCVERSION=46.0.0
+SRCVERSION=46.0.1
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -42,10 +42,10 @@ OUTPUT=${OUTPUT:-/tmp}
 DOCFILES="CODEOWNERS LICENSE *.md"
 
 if [ -z ${ARCH:=""} ]; then
-  case "$( uname -m )" in
+  case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-    *) ARCH=$( uname -m ) ;;
+    *) ARCH=$(uname -m) ;;
   esac
 fi
 
@@ -86,13 +86,13 @@ find . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+if compgen -G "$CWD/patches/*.patch" >/dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
       [ -z "$PATCH" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
-    done < "$CWD/patches/series"
+    done <"$CWD/patches/series"
   else
     for PATCH in "$CWD"/patches/*.patch; do
       patch -p1 -i "$PATCH"
@@ -130,32 +130,35 @@ cargo install \
   --no-track \
   --root "$PKG/usr" \
   --path="." \
-  --target "$TARGET" \
+  --target "$TARGET"
 
-  # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
+# Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf "$CARGO_HOME" "$PKG/usr/.cargo" "$PKG/usr/.crates*"
 
 # Don't ship .la files:
 rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2>/dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2>/dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+  for i in $(find $PKG/usr/man -type l); do
+    ln -s $(readlink $i).gz $i.gz
+    rm $i
+  done
 fi
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
 cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION 2>/dev/null || true
 shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cat $CWD/$PKGNAM.SlackBuild >$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+cat $CWD/slack-desc >$PKG/install/slack-desc
 if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+  cat $CWD/slack-required >$PKG/install/slack-required
 fi
 
 cd $PKG
