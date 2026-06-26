@@ -1,0 +1,96 @@
+#!/bin/sh
+#
+# /etc/rc.d/rc.argus
+#
+# Start/stop/restart the argus network flow monitor daemon.
+#
+
+# Ensure the binary exists
+if [ ! -x /usr/sbin/argus ]; then
+  exit 0
+fi
+
+argus_start() {
+  if pidof /usr/sbin/argus > /dev/null; then
+    echo "Argus is already running."
+  else
+    echo "Starting Argus daemon:  /usr/sbin/argus"
+
+    # Create log directory if missing and no config file is present
+    if [ ! -f /etc/argus.conf ]; then
+      if [ ! -d /var/log/argus ]; then
+        mkdir -p /var/log/argus
+        chmod 750 /var/log/argus
+      fi
+      # Start with basic fallback parameters if no conf exists
+      /usr/sbin/argus -de "$(hostname)" -w /var/log/argus/argus.out > /dev/null 2>&1
+    else
+      # Start as daemon using /etc/argus.conf definitions
+      /usr/sbin/argus -d > /dev/null 2>&1
+    fi
+  fi
+}
+
+argus_stop() {
+  if pidof /usr/sbin/argus > /dev/null; then
+    echo "Shutting down Argus daemon..."
+
+    # Try a clean shutdown first using SIGTERM
+    killall argus 2> /dev/null
+
+    # Wait up to 5 seconds for the daemon to exit cleanly
+    for i in {1..5}; do
+      if ! pidof /usr/sbin/argus > /dev/null; then
+        echo "Argus stopped."
+        return 0
+      fi
+      sleep 1
+    done
+
+    # Force shutdown using SIGKILL if still running
+    echo "Argus did not stop, forcing shutdown with SIGKILL..."
+    killall -9 argus 2> /dev/null
+    sleep 1
+
+    if ! pidof /usr/sbin/argus > /dev/null; then
+      echo "Argus forcefully stopped."
+    else
+      echo "Argus is stuck and cannot be killed."
+    fi
+  else
+    echo "Argus is not running."
+  fi
+}
+
+argus_restart() {
+  argus_stop
+  sleep 1
+  argus_start
+}
+
+argus_status() {
+  if pidof /usr/sbin/argus > /dev/null; then
+    echo "Argus is currently running (PID $(pidof /usr/sbin/argus))."
+  else
+    echo "Argus is stopped."
+  fi
+}
+
+case "$1" in
+  'start')
+    argus_start
+    ;;
+  'stop')
+    argus_stop
+    ;;
+  'restart')
+    argus_restart
+    ;;
+  'status')
+    argus_status
+    ;;
+  *)
+    echo "usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac

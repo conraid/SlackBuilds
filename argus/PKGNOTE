@@ -1,0 +1,13 @@
+Argus uses /usr/argus as a hardcoded directory for several files.
+Although sbopkglint flags this as an error, I preferred to leave it
+intact rather than patching a large number of files.
+
+By default, output is recorded to /var/log/argus/argus.out and is not
+automatically rotated. However, I have included cron examples in the
+documentation directory.
+
+The default configuration file (argus.conf) has been pre-configured to
+run in daemon mode (ARGUS_DAEMON=yes) to work seamlessly with the
+rc.argus init script. If you plan to run argus manually from the command
+line for testing or interactive debugging, make sure to change this
+parameter to "no".
