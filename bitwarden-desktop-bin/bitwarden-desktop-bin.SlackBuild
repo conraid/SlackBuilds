@@ -30,7 +30,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=Bitwarden
 PKGNAM=bitwarden-desktop-bin
-SRCVERSION=2026.5.0
+SRCVERSION=2026.6.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -42,7 +42,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -62,7 +62,7 @@ cd $PKG
 install -Dm755 $CWD/$PRGNAM-$VERSION-x86_64.AppImage $PKG/usr/bin/$PRGNAM
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $CWD/files/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp $CWD/files/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
@@ -73,7 +73,7 @@ fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 # Add a desktop file
-install -Dm744 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
 
 # Add an icon
 for size in {16,32,64,128,256,512,1024}; do
