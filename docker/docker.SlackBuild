@@ -34,7 +34,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=moby-docker
 PKGNAM=docker
-VERSION=29.6.0
+VERSION=29.6.1
 COMMIT=fbf3ed2
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -48,7 +48,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -103,12 +103,12 @@ export DOCKER_BUILDTAGS="seccomp"
 install -Dm755 bundles/dynbinary-daemon/dockerd  $PKG/usr/bin/dockerd
 install -Dm755 bundles/dynbinary-daemon/docker-proxy $PKG/usr/bin/docker-proxy
 
-# Integrate required components.
-ln -s runc $PKG/usr/bin/docker-runc
-ln -s containerd $PKG/usr/bin/docker-containerd
-ln -s containerd-shim $PKG/usr/bin/docker-containerd-shim
-ln -s ctr $PKG/usr/bin/docker-containerd-ctr
-ln -s tini-static $PKG/usr/bin/docker-init
+# Link to external system components using absolute paths
+ln -sf /usr/bin/containerd $PKG/usr/bin/docker-containerd
+ln -sf /usr/bin/ctr $PKG/usr/bin/docker-containerd-ctr
+ln -sf /usr/bin/containerd-shim-runc-v2 $PKG/usr/bin/docker-containerd-shim
+ln -sf /usr/bin/tini-static $PKG/usr/bin/docker-init
+ln -sf /usr/bin/runc $PKG/usr/bin/docker-runc
 
 install -Dm644 $CWD/files/docker.default $PKG/etc/default/docker.new
 install -Dm644 $CWD/files/docker.logrotate $PKG/etc/logrotate.d/docker.new
@@ -117,8 +117,8 @@ install -Dm644 $CWD/files/rc.docker $PKG/etc/rc.d/rc.docker.new
 # Don't ship .la files:
 rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
