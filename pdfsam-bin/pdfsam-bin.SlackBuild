@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=pdfsam-basic
 PKGNAM=pdfsam-bin
 VERSION=6.0.1
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -39,12 +39,11 @@ OUTPUT=${OUTPUT:-/tmp}
 
 DOCFILES="*.txt"
 
-
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -57,7 +56,7 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if ! [ "$ARCH" = "x86_64" ]; then
-    echo "This platform is not supported."
+  echo "This platform is not supported."
 fi
 
 rm -rf $PKG
@@ -92,9 +91,25 @@ cp -r * $PKG/usr/share/$PRGNAM
 
 ln -s /usr/share/$PRGNAM/bin/pdfsam.sh $PKG/usr/bin/pdfsam
 
+# Fix permissions for all shared objects (.so)
+find $PKG -type f -name "*.so*" | while read -r library; do
+  chmod 755 "$library"
+done
+
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
+
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
@@ -105,7 +120,7 @@ if [ -e $CWD/slack-required ]; then
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
-install -Dm744 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
 for iconsize in 16 24 32 48 64 96 128 256 512; do
   install -Dm644 $CWD/files/icons/${iconsize}x${iconsize}.png $PKG/usr/share/icons/hicolor/${iconsize}x${iconsize}/apps/$PRGNAM.png
 done
