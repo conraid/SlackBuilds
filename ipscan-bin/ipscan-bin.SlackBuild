@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=ipscan
 PKGNAM=ipscan-bin
 VERSION=3.9.3
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -77,8 +77,8 @@ if [ -e $CWD/slack-required ]; then
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
-install -Dm744 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
-install -Dm744 $CWD/files/$PRGNAM.png $PKG/usr/share/pixmaps/$PRGNAM.png
+install -Dm644 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 $CWD/files/$PRGNAM.png $PKG/usr/share/pixmaps/$PRGNAM.png
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
