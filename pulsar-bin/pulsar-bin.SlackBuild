@@ -32,7 +32,7 @@ PRGNAM=pulsar
 PKGNAM=${PRGNAM,,}-bin
 SRCVERSION=1.132.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -78,6 +78,12 @@ cp -r * "$PKG/opt/$PRGNAM"
 mkdir -p $PKG/usr/bin
 ln -s /opt/pulsar/resources/pulsar.sh $PKG/usr/bin/pulsar
 
+# Fix all broken python3 symlinks in node_gyp_bins directories
+find $PKG/opt/pulsar -type l -path "*/build/node_gyp_bins/python3" | while read -r symlink; do
+  rm -f "$symlink"
+  ln -s /usr/bin/python3 "$symlink"
+done
+
 # Find all ELF binaries and remove insecure references to /tmp
 find "$PKG" -type f | while read -r file; do
   if file "$file" | grep -E -q "ELF.*(executable|shared object)"; then
@@ -88,8 +94,8 @@ find "$PKG" -type f | while read -r file; do
   fi
 done
 
-find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
@@ -98,7 +104,7 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 shopt -s nullglob
-cp -a $PKG/opt/pulsar/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION 2>/dev/null || true
+cp -r $PKG/opt/pulsar/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION 2>/dev/null || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
@@ -109,7 +115,7 @@ if [ -e $CWD/slack-required ]; then
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
-install -Dm744 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
 
 install -Dm644 "resources/pulsar.svg" -t "$PKG/usr/share/icons/hicolor/scalable/apps"
 mkdir -p "$PKG/usr/share/icons/"
