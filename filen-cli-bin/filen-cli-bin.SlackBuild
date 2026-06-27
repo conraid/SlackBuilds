@@ -2,7 +2,7 @@
 #
 # Slackware build script for filen-cli-bin
 #
-# Copyright 2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2025-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
@@ -32,7 +32,7 @@ PRGNAM=filen-cli
 PKGNAM=filen-cli-bin
 SRCVERSION=0.0.36
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +42,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -55,8 +55,8 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if ! [ "$ARCH" = "x86_64" ]; then
-    echo "This platform is not supported."
-    exit 1
+  echo "This platform is not supported."
+  exit 1
 fi
 
 rm -rf $PKG
@@ -64,7 +64,7 @@ mkdir -p $PKG $OUTPUT
 cd $PKG
 
 # Install binary
-install -Dm755 $CWD/filen-cli-v$VERSION-linux-x64  $PKG/usr/bin/$PRGNAM
+install -Dsm755 $CWD/filen-cli-v$VERSION-linux-x64  $PKG/usr/bin/$PRGNAM
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 cat $CWD/files/LICENSE > $PKG/usr/doc/$PKGNAM-$VERSION/LICENSE
@@ -72,6 +72,9 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
