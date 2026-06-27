@@ -29,7 +29,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=slack
 PKGNAM=slack-bin
-VERSION=4.50.136
+VERSION=4.50.143
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -39,7 +39,7 @@ OUTPUT=${OUTPUT:-/tmp}
 ARCH=${ARCH:-$(uname -m)}
 
 case "$ARCH" in
-  x86_64) DEBARCH="amd64";;
+  x86_64) DEBARCH="amd64" ;;
   *) echo "Package for $(uname -m) architecture is not available." ; exit 1 ;;
 esac
 
