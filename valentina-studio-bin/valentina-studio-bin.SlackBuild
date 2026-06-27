@@ -33,7 +33,7 @@ PRGNAM=vstudio
 PKGNAM=valentina-studio-bin
 VERSION=17.5
 MAJVER=$(echo $VERSION | cut -d. -f1)
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -43,7 +43,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -88,11 +88,30 @@ ln -s /usr/share/$PRGNAM/$PRGNAM $PKG/usr/bin/$PRGNAM
 rm -rf $PKG/opt
 
 sed -i -e "s|/opt/VStudio|/usr/share/$PRGNAM|" \
-       $PKG/usr/share/$PRGNAM/qt.conf \
-       $PKG/usr/share/applications/$PRGNAM.desktop
+  $PKG/usr/share/$PRGNAM/qt.conf \
+  $PKG/usr/share/applications/$PRGNAM.desktop
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+sed -i '/^Encoding/d' $PKG/usr/share/applications/$PRGNAM.desktop
+
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
+
+# Force aggressive stripping on stubborn VStudio embedded python libraries
+strip --strip-all $PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.13.so.1.0
+strip --strip-all $PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.so
+
+# Fix permissions for all shared objects (.so)
+find $PKG -type f -name "*.so*" | while read -r library; do
+  chmod 755 "$library"
+done
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
