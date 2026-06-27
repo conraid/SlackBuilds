@@ -2,7 +2,7 @@
 #
 # Slackware build script for blisk-bin
 #
-# Copyright 2023-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2023-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
@@ -32,7 +32,7 @@ PRGNAM=blisk
 PKGNAM=blisk-bin
 SRCVERSION=25.0.115.28
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +42,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -70,26 +70,36 @@ mkdir -p $TMP $PKG $OUTPUT
 cd $PKG
 ar p $CWD/BliskInstaller_$VERSION.deb data.tar.xz | tar xJv
 
-chown -R root:root .
-find . \
+chown -R root:root $PKG
+find $PKG \
   \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
   -exec chmod 755 {} \; -o \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-
-find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
+
 # Move man and docs
 mv $PKG/usr/share/doc/blisk-browser-stable/* $PKG/usr/doc/$PKGNAM-$VERSION
 mv $PKG/usr/share/man $PKG/usr/
 rm -rf $PKG/usr/share/doc
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
+# Fix man permissions and ownership
+find $PKG/usr/man -type f -exec chmod 0644 {} \;
+chown -R root:root $PKG/usr/man
+
+# Fix library permissions
+find $PKG/opt/blisk -name "*.so*" -type f -exec chmod 0755 {} \;
+
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 cd $PKG
