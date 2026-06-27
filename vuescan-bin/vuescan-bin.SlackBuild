@@ -2,7 +2,7 @@
 #
 # Slackware build script for vuescan-bin
 #
-# Copyright 2020-2023 Corrado Franco (https://corradofranco.it)
+# Copyright 2020-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,15 +23,15 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
-set -eu
+set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=VueScan
-PKGNAM=$(echo $PRGNAM | tr A-Z a-z)-bin
-SRCVERSION=97
-VERSION=9.7.99
+PKGNAM=${PRGNAM,,}-bin
+SRCVERSION=98
+VERSION=9.8.55
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -42,7 +42,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -54,9 +54,7 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i?86" ]; then
-  LIBDIRSUFFIX="32"
-elif [ "$ARCH" = "x86_64" ]; then
+if [ "$ARCH" = "x86_64" ]; then
   LIBDIRSUFFIX="64"
 else
   echo "This platform is not supported"
@@ -79,10 +77,10 @@ find -L . \
 
 install -Dm644 vuescan.svg -t $PKG/usr/share/icons/hicolor/scalable/apps/
 install -Dm644 vuescan.rul $PKG/lib/udev/rules.d/60-vuescan.rules
-install -Dm755 vuescan     -t $PKG/usr/bin/
+install -Dsm755 vuescan     -t $PKG/usr/bin/
 
-find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
