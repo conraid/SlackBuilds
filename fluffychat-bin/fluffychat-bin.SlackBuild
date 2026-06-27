@@ -33,7 +33,7 @@ PRGNAM=fluffychat
 PKGNAM="${PRGNAM,,}"-bin
 SRCVERSION=2.7.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -84,13 +84,26 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
 
-# Clean up hardcoded RPATHs
-if [ -x /usr/bin/patchelf ]; then
-  find $PKG/usr/share/fluffychat -type f \( -name "fluffychat" -o -name "*.so" \) -exec patchelf --shrink-rpath {} \;
-fi
+# Fix permissions for all shared objects (.so)
+find $PKG -type f -name "*.so*" | while read -r library; do
+  chmod 755 "$library"
+done
+
+# Remove RPATH/RUNPATH from ELF binaries to avoid warnings
+find $PKG -type f -exec file {} + | grep ELF | cut -f 1 -d : | while read -r binary; do
+  chrpath -d "$binary" 2>/dev/null || true
+done
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
