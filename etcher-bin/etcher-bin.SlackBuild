@@ -32,33 +32,33 @@ PRGNAM=balena-etcher
 PKGNAM=etcher-bin
 SRCVERSION=2.1.6
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
 if [ -z ${ARCH:=""} ]; then
-	case "$(uname -m)" in
-	i?86) ARCH=i686 ;;
-	arm*) ARCH=arm ;;
-	*) ARCH=$(uname -m) ;;
-	esac
+  case "$(uname -m)" in
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$(uname -m) ;;
+  esac
 fi
 
 # If the variable PRINT_PACKAGE_NAME is set, then this script will report what
 # the name of the created package would be, and then exit. This information
 # could be useful to other scripts.
 if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
-	echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
-	exit 0
+  echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
+  exit 0
 fi
 
 if [ "$ARCH" = "x86_64" ]; then
-	DEBARCH="amd64"
+  DEBARCH="amd64"
 else
-	echo "This platform is not supported"
-	exit 1
+  echo "This platform is not supported"
+  exit 1
 fi
 
 rm -rf $PKG
@@ -66,20 +66,39 @@ mkdir -p $TMP $PKG $OUTPUT
 cd $PKG
 ar p $CWD/${PRGNAM}_${VERSION}_${DEBARCH}.deb data.tar.zst | tar -xv --zstd
 
-chown -R root:root .
-find -L . \
-	\( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
-	-exec chmod 755 {} \; -o \
-	\( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
-	-exec chmod 644 {} \;
+chown -R root:root $PKG
+find -L $PKG \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 mv $PKG/usr/lib $PKG/usr/lib64
 rm $PKG/usr/bin/balena-etcher
 (
-	cd $PKG/usr/bin
-	ln -sf ../lib64/balena-etcher/balena-etcher balena-etcher
-	ln -sf ../lib64/balena-etcher/balena-etcher etcher
+  cd $PKG/usr/bin
+  ln -sf ../lib64/balena-etcher/balena-etcher balena-etcher
+  ln -sf ../lib64/balena-etcher/balena-etcher etcher
 )
+
+chmod 755 $PKG/usr/lib64/balena-etcher/resources/app.asar.unpacked/.webpack/renderer/native_modules/prebuilds/linux-x64/node.napi*.node
+
+# Fix broken absolute symlink from upstream build environment
+( cd $PKG/usr/lib64/balena-etcher
+  rm -f balenaEtcher
+  ln -s balena-etcher balenaEtcher
+)
+
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 cp $PKG/usr/share/doc/balena-etcher/copyright $PKG/usr/doc/$PKGNAM-$VERSION/
