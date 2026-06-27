@@ -32,13 +32,13 @@ PRGNAM=apache-ant
 PKGNAM=apache-ant-bin
 SRCVERSION=1.10.17
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="CONTRI* INSTALL KEYS LICENSE NOTICE README WHAT* manual"
+DOCFILES="CONTRI*  KEYS LICENSE NOTICE README WHAT* manual"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
@@ -126,6 +126,9 @@ cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
