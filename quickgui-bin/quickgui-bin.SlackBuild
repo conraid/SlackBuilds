@@ -32,7 +32,7 @@ PRGNAM=quickgui
 PKGNAM=quickgui-bin
 SRCVERSION=1.2.10
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -78,6 +78,22 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
+
+# Fix permissions for all shared objects (.so)
+find $PKG -type f -name "*.so*" | while read -r library; do
+  chmod 755 "$library"
+done
+
 # Make symlink
 mkdir -p $PKG/usr/bin
 ln -s /usr/share/quickgui/quickgui $PKG/usr/bin/quickgui
@@ -91,6 +107,18 @@ if [ -e $CWD/slack-required ]; then
   cat $CWD/slack-required > $PKG/install/slack-required
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
+
+# Resize upstream icons to match their directory size
+if command -v convert &> /dev/null; then
+  convert $PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png -resize 128x128 $PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png
+  convert $PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png -resize 256x256 $PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png
+fi
+
+# Fix quickgui.desktop validation errors
+if [ -f $PKG/usr/share/applications/quickgui.desktop ]; then
+  sed -i 's/^Version=.*/Version=1.0/' $PKG/usr/share/applications/quickgui.desktop
+  sed -i 's/^Categories=.*/Categories=System;/' $PKG/usr/share/applications/quickgui.desktop
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
