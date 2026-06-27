@@ -32,7 +32,7 @@ PRGNAM=weasis
 PKGNAM=weasis-bin
 SRCVERSION=4.7.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -72,6 +72,31 @@ cd $PRGNAM-$SRCVERSION
 ar -x $CWD/${PRGNAM}_${SRCVERSION}-1_${DEBARCH}.deb
 tar --zstd -f data.tar.zst -xC $PKG
 
+cd $PKG
+
+chown -R root:root .
+find . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
+
+# Fix permissions for all shared objects (.so)
+find $PKG -type f -name "*.so*" | while read -r library; do
+  chmod 755 "$library"
+done
+
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
+
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
   for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
@@ -92,11 +117,11 @@ ln -s "/opt/$PRGNAM/bin/Weasis" "$PKG/usr/bin/weasis"
 ln -s "/opt/$PRGNAM/bin/Dicomizer" "$PKG/usr/bin/dicomizer"
 
 # Add a desktop file
-install -Dm744 $PKG/opt/$PRGNAM/lib/$PRGNAM-Weasis.desktop $PKG/usr/share/applications/Weasis.desktop
-install -Dm744 $PKG/opt/$PRGNAM/lib/$PRGNAM-Dicomizer.desktop $PKG/usr/share/applications/Dicomizer.desktop
+install -Dm644 $PKG/opt/$PRGNAM/lib/$PRGNAM-Weasis.desktop $PKG/usr/share/applications/Weasis.desktop
+install -Dm644 $PKG/opt/$PRGNAM/lib/$PRGNAM-Dicomizer.desktop $PKG/usr/share/applications/Dicomizer.desktop
 
 # Add an icon
-install -Dm744 $PKG/opt/$PRGNAM/lib/Weasis.png $PKG/usr/share/pixmaps/Weasis.png
+install -Dm644 $PKG/opt/$PRGNAM/lib/Weasis.png $PKG/usr/share/pixmaps/Weasis.png
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
