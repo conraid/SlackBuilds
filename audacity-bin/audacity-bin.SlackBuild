@@ -32,7 +32,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=audacity
 PKGNAM=audacity-bin
 VERSION=3.7.8
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +42,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -55,8 +55,8 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if ! [ "$ARCH" = "x86_64" ]; then
-    echo "$ARCH is not supported"
-    exit 1
+  echo "$ARCH is not supported"
+  exit 1
 fi
 
 rm -rf $PKG
@@ -67,7 +67,7 @@ cd $PKG
 install -Dm755 $CWD/$PRGNAM-linux-$VERSION-x64-22.04.AppImage $PKG/usr/bin/$PRGNAM
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $CWD/files/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $CWD/files/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
@@ -77,8 +77,8 @@ if [ -e $CWD/slack-required ]; then
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
-install -Dm744 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
-install -Dm744 $CWD/files/$PRGNAM.png $PKG/usr/share/pixmaps/$PRGNAM.png
+install -Dm644 $CWD/files/$PRGNAM.desktop $PKG/usr/share/applications/$PRGNAM.desktop
+install -Dm644 $CWD/files/$PRGNAM.png $PKG/usr/share/pixmaps/$PRGNAM.png
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
