@@ -32,7 +32,7 @@ PRGNAM=element-desktop
 PKGNAM="${PRGNAM,,}"-bin
 SRCVERSION=1.12.22
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -89,8 +89,8 @@ ln -s /opt/Element/element-desktop $PKG/usr/bin/$PRGNAM
 # Don't ship .la files:
 rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
 
-find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -print0 | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -print0 | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
