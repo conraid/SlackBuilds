@@ -1,0 +1,153 @@
+#!/bin/bash
+#
+# /etc/rc.d/rc.mongodb
+#
+# Start/stop/restart the mongodb server.
+#
+
+set -euo pipefail
+
+PID=/var/run/mongodb.pid
+LOG=/var/log/mongodb/mongodb.log
+DBPATH=/var/lib/mongodb
+USER=mongo
+GROUP=mongo
+SHELL=${SHELL:-/bin/bash}
+ulimit -n 64000
+
+mongo_start2() {
+  if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2> /dev/null; then
+    echo "MongoDB is already running."
+    return 0
+  fi
+
+  # Disable Transparent Huge Pages (THP) to prevent memory
+  # fragmentation and latency issues with WiredTiger
+  if [ -f /sys/kernel/mm/transparent_hugepage/enabled ]; then
+    echo never > /sys/kernel/mm/transparent_hugepage/enabled
+  fi
+  if [ -f /sys/kernel/mm/transparent_hugepage/defrag ]; then
+    echo never > /sys/kernel/mm/transparent_hugepage/defrag
+  fi
+
+  export GLIBC_TUNABLES=glibc.pthread.rseq=0
+
+  # Ensure log and pid files exist with correct ownership
+  touch "$LOG"
+  chown "$USER:$GROUP" "$LOG"
+  touch "$PID"
+  chown "$USER:$GROUP" "$PID"
+
+  echo "Starting MongoDB server..."
+  su -l "$USER" -s "$SHELL" -c "/usr/bin/mongod \
+    --dbpath=$DBPATH \
+    --fork \
+    --pidfilepath=$PID \
+    --logappend \
+    --logpath=$LOG" && {
+    echo "MongoDB server started successfully."
+  } || {
+    echo "Failed starting MongoDB server!" >&2
+    exit 1
+  }
+}
+
+mongo_start() {
+  if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2> /dev/null; then
+    echo "MongoDB is already running."
+    return 0
+  fi
+
+  # Disable Transparent Huge Pages (THP) at system level before switching user
+  if [ -f /sys/kernel/mm/transparent_hugepage/enabled ]; then
+    echo never > /sys/kernel/mm/transparent_hugepage/enabled 2> /dev/null || true
+  fi
+  if [ -f /sys/kernel/mm/transparent_hugepage/defrag ]; then
+    echo never > /sys/kernel/mm/transparent_hugepage/defrag 2> /dev/null || true
+  fi
+
+  # Ensure log and pid files exist with correct ownership
+  touch "$LOG"
+  chown "$USER:$GROUP" "$LOG"
+  touch "$PID"
+  chown "$USER:$GROUP" "$PID"
+
+  echo "Starting MongoDB server..."
+  # Injecting GLIBC_TUNABLES inside the su -l command string so it survives the login reset
+  su -l "$USER" -s "$SHELL" -c "export GLIBC_TUNABLES=glibc.pthread.rseq=0; uname26 /usr/bin/mongod \
+    --dbpath=$DBPATH \
+    --fork \
+    --pidfilepath=$PID \
+    --logappend \
+    --bind_ip 127.0.0.1 \
+    --logpath=$LOG" && {
+    echo "MongoDB server started successfully."
+  } || {
+    echo "Failed starting MongoDB server!" >&2
+    exit 1
+  }
+}
+
+mongo_stop() {
+  if [ ! -f "$PID" ]; then
+    echo "MongoDB is not running (PID file missing)."
+    return 0
+  fi
+
+  local _pid
+  _pid=$(cat "$PID")
+
+  echo "Stopping MongoDB server..."
+  if kill "$_pid" 2> /dev/null; then
+    # Wait up to 30 seconds for mongod to safely shutdown and release the lock
+    local i=0
+    while kill -0 "$_pid" 2> /dev/null; do
+      sleep 1
+      i=$((i + 1))
+      if [ "$i" -gt 30 ]; then
+        echo "MongoDB refuse to stop, force killing..." >&2
+        kill -9 "$_pid" 2> /dev/null
+        break
+      fi
+    done
+    echo "MongoDB server stopped."
+  else
+    echo "Failed to stop MongoDB server" >&2
+    exit 1
+  fi
+  rm -f "$PID"
+}
+
+mongo_restart() {
+  mongo_stop
+  sleep 2
+  mongo_start
+}
+
+mongo_status() {
+  if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2> /dev/null; then
+    echo "MongoDB is running (PID: $(cat "$PID"))."
+  else
+    echo "MongoDB is stopped."
+    exit 3
+  fi
+}
+
+case "${1:-}" in
+  'start')
+    mongo_start
+    ;;
+  'stop')
+    mongo_stop
+    ;;
+  'restart')
+    mongo_restart
+    ;;
+  'status')
+    mongo_status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}" >&2
+    exit 1
+    ;;
+esac
