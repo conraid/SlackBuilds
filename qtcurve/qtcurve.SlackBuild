@@ -28,7 +28,7 @@ set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=qtcurve
-SRCVERSION=be3138104406675328459404ca5bdca2c3cbe9e4
+SRCVERSION=c290e369c570ef56213c775335b678940694da06
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -135,7 +135,7 @@ cd ..
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
