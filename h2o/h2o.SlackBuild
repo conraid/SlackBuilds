@@ -31,7 +31,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=h2o
 PKGNAM=${PRGNAM,,}
-SRCVERSION=428a48f16cb3d6035dee3c333ca14b1466b3f3ff
+SRCVERSION=edd7a120bfc4af11ac0cbebce2a43cc1f93f9af1
 VERSION=${SRCVERSION:0:7}
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -145,7 +145,7 @@ install -Dm644 "$CWD/files/rc.h2o" "$PKG/etc/rc.d/rc.h2o.new"
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild >$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
