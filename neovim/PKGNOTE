@@ -4,48 +4,43 @@
 
 This Neovim version has been compiled specifically for Slackware current
 using system-wide shared libraries. To ensure stability and system
-integrity, bundled dependencies were disabled during the build process.
+integrity, bundled third-party libraries were disabled during the build.
 
 ## ARCHITECTURAL CHOICE
 =======================
 * USE_BUNDLED=OFF: Linked against system libtree-sitter.so (0.25.0+).
+* USE_BUNDLED_TS_PARSERS=ON: Bundled core grammars are included natively.
 * DYNAMIC LINKING: Better integration with Slackware package management.
 * PERFORMANCE: Lightweight binary utilizing pre-installed libraries.
 
 ## TREE-SITTER SETUP
 ====================
-By default, this build does NOT include pre-compiled parsers. To enable
-advanced syntax highlighting and indentation, you must install the
-"nvim-treesitter" plugin and the language grammars manually.
+Unlike previous builds, this package now INCLUDES the essential core
+tree-sitter parsers out of the box (c, lua, vim, vimdoc, markdown, query).
 
-1. INSTALL THE PLUGIN
-   Use a manager like lazy.nvim, vim-plug, or packer.nvim to install
-   the 'nvim-treesitter/nvim-treesitter' repository.
+Advanced syntax highlighting for the help documentation (:help) and basic
+languages will work immediately without requiring any external plugins.
 
-2. INSTALL PARSERS
-   From inside Neovim, run:
-   :TSInstall <language>
-
-   Example for common languages:
-   :TSInstall c lua vim vimdoc query bash
-
-3. AUTOMATIC UPDATES
-   To keep parsers in sync with the core library, it is recommended to
-   add ":TSUpdate" to your plugin manager's build/update hook.
+With the archival of the "nvim-treesitter" plugin, the core editor
+handles these grammars natively. You do NOT need to run :TSInstall
+or use a plugin manager for the base languages.
 
 ## VERIFICATION
 ===============
-To verify that everything is working correctly, run:
-:checkhealth nvim-treesitter
+To verify that the native parsers are correctly loaded by Neovim from
+the system runtime directories, you can run inside the editor:
 
-Parsers will be stored in your home directory (~/.local/share/nvim/)
-keeping your system directories clean and standard.
+:echo nvim_get_runtime_file("parser/vimdoc.so", v:true)
 
-## Troubleshooting
+This should point to the system path (e.g., /usr/lib64/nvim/parser/).
+You can also run general checks via:
+
+:checkhealth
+
+## TROUBLESHOOTING
 ==================
-
-If you encounter a shared library NOT FOUND error, ensure that the
-tree-sitter package is installed on your Slackware system:
+If you encounter a shared library NOT FOUND error for libtree-sitter.so,
+ensure that the main tree-sitter package is installed on your system:
 
 # slackpkg install tree-sitter
 
