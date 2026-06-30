@@ -31,9 +31,9 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=Solaar
 PKGNAM=python-${PRGNAM,,}
-SRCVERSION=1.1.19
+SRCVERSION=1.1.20
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -43,9 +43,9 @@ DOCFILES="LICENSE *.md *.rst"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-     *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -82,16 +82,18 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-CFLAGS="$SLKCFLAGS" python3 setup.py install --root=$PKG
+python3 -m build --wheel --no-isolation
+python3 -m installer --destdir "$PKG" dist/*.whl
 
+# move the udev dir to $PKG/lib/. Thanks to SBo.
+mkdir $PKG/lib
+mv $PKG/usr/lib/udev $PKG/lib/
 
-#install -Dm644 rules.d/42-logitech-unify-permissions.rules $PKG/etc/udev/rules.d/42-logitech-unify-permissions.rules.new
-# Fix permissions
-mkdir -p $PKG/etc/udev/rules.d
-sed '/plugdev/s/^#MODE=/MODE=/' rules.d/42-logitech-unify-permissions.rules > $PKG/etc/udev/rules.d/42-logitech-unify-permissions.rules.new
+# Fix udev permissions
+sed '/plugdev/s/^#MODE=/MODE=/'  $PKG/lib/udev/rules.d/42-logitech-unify-permissions.rules
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
@@ -100,7 +102,7 @@ fi
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
@@ -110,6 +112,13 @@ if [ -e $CWD/slack-required ]; then
   cat $CWD/slack-required > $PKG/install/slack-required
 fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
+
+# Fix SVG MIME type for sbopkglint by adding the XML prologue if missing
+for svg_file in $PKG/usr/share/icons/hicolor/scalable/apps/solaar-tool-*.svg; do
+  if [ -f "$svg_file" ] && ! grep -q "<?xml" "$svg_file"; then
+    sed -i '1s/^/<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n/' "$svg_file"
+  fi
+done
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
