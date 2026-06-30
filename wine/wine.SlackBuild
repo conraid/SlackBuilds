@@ -33,7 +33,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=wine
 PKGNAM=wine
-SRCVERSION=11.11
+SRCVERSION=11.12
 STAGEVERSION=${STAGEVERSION:-$SRCVERSION}
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
@@ -158,8 +158,8 @@ if [ -e tools/sfnt2fon/sfnt2fon ]; then
   install -Dm755 tools/sfnt2fon/sfnt2fon $PKG/usr/bin/sfnt2fon
 fi
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
@@ -168,7 +168,7 @@ fi
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
@@ -180,22 +180,22 @@ fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 # Add a desktop and icon files for wine's desktop files (Thanks to Alien and Simone Giustetti):
-install -Dm744 $CWD/files/*.desktop -t $PKG/usr/share/applications/
-install -Dm744 programs/winecfg/logo.svg ${PKG}/usr/share/icons/hicolor/scalable/apps/wine.svg
-install -Dm744 programs/cmd/wcmd.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
+install -Dm644 $CWD/files/*.desktop -t $PKG/usr/share/applications/
+install -Dm644 programs/winecfg/logo.svg ${PKG}/usr/share/icons/hicolor/scalable/apps/wine.svg
+install -Dm644 programs/cmd/wcmd.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
 for CMD in iexplore notepad regedit taskmgr winecfg winefile; do
-  install -Dm744 programs/$CMD/$CMD.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
+  install -Dm644 programs/$CMD/$CMD.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
 done
-install -Dm744 $CWD/files/*.png -t $PKG/usr/share/pixmaps/
+install -Dm644 $CWD/files/*.png -t $PKG/usr/share/pixmaps/
 
 # Add a desktop menu for WINE related applications:
-install -Dm744 $CWD/files/wine.menu ${PKG}/etc/xdg/menus/applications-merged/wine.menu
+install -Dm644 $CWD/files/wine.menu ${PKG}/etc/xdg/menus/applications-merged/wine.menu
 
 # Font aliasing settings for Win32 applications (Thanks to Arch):
 mkdir -p $PKG/usr/share/fontconfig/conf.{avail,default}
 install -m644 "$CWD/files/30-win32-aliases.conf" "$PKG/usr/share/fontconfig/conf.avail"
 ln -s ../conf.avail/30-win32-aliases.conf "$PKG/usr/share/fontconfig/conf.default/30-win32-aliases.conf"
-install -Dm644 "$CWD/files/wine-binfmt.conf" "$PKG/usr/lib/binfmt.d/wine.conf"
+install -Dm644 "$CWD/files/wine-binfmt.conf" "$PKG/usr/lib${LIBDIRSUFFIX}/binfmt.d/wine.conf"
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
