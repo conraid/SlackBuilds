@@ -32,19 +32,19 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=audit-userspace
 PKGNAM=audit
 VERSION=4.1.4
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS contrib COPYING ChangeLog INSTALL NEWS README TODO"
+DOCFILES="AUTHORS contrib COPYING ChangeLog README TODO"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -96,8 +96,8 @@ fi
 
 autoreconf -fiv
 CFLAGS="$SLKCFLAGS -fcommon" \
-CXXFLAGS="$SLKCFLAGS -fcommon" \
-./configure \
+  CXXFLAGS="$SLKCFLAGS -fcommon" \
+  ./configure \
   --prefix=/usr \
   --libdir=/usr/lib${LIBDIRSUFFIX} \
   --sysconfdir=/etc \
@@ -105,7 +105,7 @@ CXXFLAGS="$SLKCFLAGS -fcommon" \
   --mandir=/usr/man \
   --infodir=/usr/info \
   --docdir=/usr/doc/$PKGNAM-$VERSION \
-  --enable-static=yes \
+  --enable-static=no \
   --enable-shared=yes \
   --with-python3=yes \
   --with-libwrap \
@@ -125,13 +125,17 @@ make DESTDIR=$PKG install-strip
 # Don't ship .la files:
 rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
   for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
 fi
+
+# Remove systemd files
+rm -rf ${PKG}/usr/lib/{systemd,tmpfiles.d}
+rmdir ${PKG}/usr/lib || true
 
 # Make init file
 install -Dm755 $CWD/files/rc.auditd $PKG/etc/rc.d/rc.auditd.new
@@ -140,19 +144,24 @@ install -Dm755 $CWD/files/rc.auditd $PKG/etc/rc.d/rc.auditd.new
 mkdir -p $PKG/var/log/audit
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -s nullglob
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 cat $CWD/doinst.sh > $PKG/install/doinst.sh
 
 # Change config files to .new:
 # Thanks to SBo
 cd $PKG
 for i in $(find etc -type f -name "*.rules" -o -name "*.conf") ; do
-    mv $i $i.new
-    echo "config $i.new" >> $PKG/install/doinst.sh
+  mv $i $i.new
+  echo "config $i.new" >> $PKG/install/doinst.sh
 done
 
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
