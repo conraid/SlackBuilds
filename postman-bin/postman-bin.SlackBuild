@@ -31,8 +31,8 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=Postman
 PKGNAM="${PRGNAM,,}"-bin
-VERSION=12.16.2
-BUILD=${BUILD:-2}
+VERSION=12.17.1
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -87,7 +87,7 @@ find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared obje
 find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a app/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r app/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
 mkdir -p $PKG/install
