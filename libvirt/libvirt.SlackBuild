@@ -33,14 +33,14 @@ set -euo pipefail
 cd $(dirname $0) ; CWD=$(pwd)
 
 PKGNAM=libvirt
-VERSION=12.4.0
+VERSION=12.5.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS ChangeLog COPYING* INSTALL README NEWS TODO"
+DOCFILES="AUTHORS ChangeLog COPYING*  README NEWS TODO"
 
 # Some optional dependencies checks
 audit="dis" ; if pkg-config --exists audit ; then audit="en" ; fi
@@ -53,7 +53,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -162,11 +162,11 @@ install -Dm755 $CWD/files/rc.libvirt $PKG/etc/rc.d/rc.libvirt.new
 # We use "users" as our virtualization group, fix auth permissions, and
 # consider the fact that by default we got no certs
 sed -i -e 's|^\#unix_sock_group\ =\ "libvirt"|unix_sock_group = "users"|' \
-       -e 's|^\#unix_sock_rw_perms\ =\ "0770"|unix_sock_rw_perms = "0770"|' \
-       -e 's|^\#auth_unix_ro.*|auth_unix_ro = "none"|' \
-       -e 's|^\#auth_unix_rw.*|auth_unix_rw = "none"|' \
-       -e 's|^\#listen_tls|listen_tls|' \
-       $PKG/etc/libvirt/libvirtd.conf
+  -e 's|^\#unix_sock_rw_perms\ =\ "0770"|unix_sock_rw_perms = "0770"|' \
+  -e 's|^\#auth_unix_ro.*|auth_unix_ro = "none"|' \
+  -e 's|^\#auth_unix_rw.*|auth_unix_rw = "none"|' \
+  -e 's|^\#listen_tls|listen_tls|' \
+  $PKG/etc/libvirt/libvirtd.conf
 
 # still, we use users as our virtualization group
 sed -i 's|^\#group\ =\ "root"|group = "users"|' $PKG/etc/libvirt/qemu.conf
@@ -178,8 +178,8 @@ if [ -e $PKG/etc/libvirt/qemu.conf ]; then
   sed -i "s|^\#seccomp_sandbox = 1|seccomp_sandbox = 0|" $PKG/etc/libvirt/qemu.conf
 fi
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
+find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
 
 if [ -d $PKG/usr/man ]; then
   find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
@@ -188,7 +188,7 @@ fi
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
 shopt -u nullglob
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
