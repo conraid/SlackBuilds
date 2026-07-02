@@ -30,9 +30,9 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=signal-desktop
 PKGNAM="${PRGNAM,,}"-bin
-SRCVERSION=8.16.0
-VERSION=8.16.0
-BUILD=${BUILD:-2}
+SRCVERSION=8.17.0
+VERSION=8.17.0
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -80,7 +80,7 @@ chmod 755 $PKG/opt/Signal/resources/app.asar.unpacked/node_modules/@signalapp/ri
 chmod 755 $PKG/opt/Signal/resources/app.asar.unpacked/node_modules/@signalapp/libsignal-client/prebuilds/linux-x64/@signalapp+libsignal-client.node
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $PKG/usr/share/doc/$PRGNAM/* $PKG/opt/Signal/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
+cp -r $PKG/usr/share/doc/$PRGNAM/* $PKG/opt/Signal/LICENSE* $PKG/usr/doc/$PKGNAM-$VERSION || true
 rm -rf $PKG/usr/share/doc
 cat $CWD/$PKGNAM.SlackBuild >$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
