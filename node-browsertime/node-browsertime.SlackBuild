@@ -32,7 +32,7 @@ cd $(dirname $0) ; CWD=$(pwd)
 PRGNAM=browsertime
 PKGNAM=node-browsertime
 VERSION=27.5.0
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -82,8 +82,17 @@ esac
 rm -rf $PKG
 mkdir -p $TMP $PKG $OUTPUT
 
+cd $PKG
+
 mkdir -p $PKG/usr/lib${LIBDIRSUFFIX}
 DESTDIR=$PKG npm install --user root --location=global --prefix $PKG/usr $CWD/$PRGNAM-$VERSION.tgz
+
+chown -R root:root .
+find . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 # Remove root node_modules
 rm -rf $PKG/usr/lib${LIBDIRSUFFIX}/node_modules/root
@@ -107,13 +116,27 @@ if [ -d "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" ]; then
     for DIR in "$PREPATH"/*/; do
       [ -d "$DIR" ] || continue
       DIR_NAME=$(basename "$DIR")
-      if [ "$DIR_NAME" != "$NODE_PLAT" ]; then
+      if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *"-musl"* ]]; then
         echo "  Removing unused platform: $DIR_NAME"
         rm -rf "$DIR"
       fi
     done
   done
 fi
+
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
+
+# Fix permissions
+find $PKG/usr/lib${LIBDIRSUFFIX}/node_modules/$PRGNAM -type f -name "*.node" -exec chmod 755 {} +
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
 cat $CWD/$PKGNAM.SlackBuild >$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
