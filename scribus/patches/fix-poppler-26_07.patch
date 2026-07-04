@@ -1,0 +1,12 @@
+diff -Naupr a/scribus/plugins/import/pdf/slaoutput.cpp b/scribus/plugins/import/pdf/slaoutput.cpp
+--- a/scribus/plugins/import/pdf/slaoutput.cpp	2026-06-14 22:02:50.000000000 +0200
++++ b/scribus/plugins/import/pdf/slaoutput.cpp	2026-07-04 17:11:42.605588114 +0200
+@@ -901,7 +901,7 @@ bool SlaOutputDev::handleWidgetAnnot(Ann
+ 				QList<int> radList;
+ 				for (int i = 0; i < obj2.arrayGetLength(); i++)
+ 				{
+-					const Object& childRef = obj2.arrayGetNF(i);
++					const Object& childRef = obj2.getArray()->getNF(i);
+ 					if (!childRef.isRef())
+ 						continue;
+ 					Object childObj = obj2.arrayGet(i);
