@@ -30,8 +30,8 @@ cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=dropbox
 PKGNAM="${PRGNAM,,}"-bin
-VERSION=256.4.3790
-BUILD=${BUILD:-2}
+VERSION=258.4.3749
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -41,7 +41,7 @@ if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
