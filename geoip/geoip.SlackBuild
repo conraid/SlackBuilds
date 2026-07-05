@@ -2,7 +2,7 @@
 #
 # Slackware build script for GeoIP (http://www.maxmind.com/app/c)
 #
-# Copyright 2008-2020 Corrado Franco (https://corradofranco.it)
+# Copyright 2008-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -28,21 +28,21 @@ set -e
 cd $(dirname $0) ; CWD=$(pwd)
 
 PRGNAM=GeoIP
-PKGNAM=$(echo $PRGNAM | tr A-Z a-z)
+PKGNAM=${PRGNAM,,}
 VERSION=1.6.12
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS COPYING ChangeLog INSTALL LICENSE NEWS README TODO"
+DOCFILES="AUTHORS COPYING ChangeLog LICENSE NEWS README TODO"
 
 if [ -z ${ARCH:=""} ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -54,14 +54,11 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i586" ]; then
-  SLKCFLAGS="-O2 -march=i586 -mtune=i686"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "i686" ]; then
-  SLKCFLAGS="-O2 -march=i686 -mtune=i686"
+if [ "$ARCH" = "i686" ]; then
+  SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
@@ -76,13 +73,17 @@ tar xvf $CWD/$PRGNAM-$VERSION.tar.gz
 cd $PRGNAM-$VERSION
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a+X-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 autoreconf -vi
 LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
-CFLAGS="$SLKCFLAGS" \
-CXXFLAGS="$SLKCFLAGS" \
-./configure \
+  CFLAGS="$SLKCFLAGS" \
+  CXXFLAGS="$SLKCFLAGS" \
+  ./configure \
   --prefix=/usr \
   --libdir=/usr/lib${LIBDIRSUFFIX} \
   --sysconfdir=/etc \
@@ -100,12 +101,25 @@ make DESTDIR=$PKG install
 rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
 install -Dm644 data/GeoIP.dat $PKG/usr/share/GeoIP/GeoIP.dat
 
-find $PKG | xargs file | grep -e "executable" -e "shared object"| grep ELF | \
-  cut -f 1 -d : | xargs strip --strip-unneeded 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
 # Other distros (and some other software) look in /var/lib/GeoIP/
@@ -113,11 +127,19 @@ mkdir -p $PKG/var/lib
 ln -s ../../usr/share/GeoIP $PKG/var/lib/GeoIP
 
 mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -s nullglob
+cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
+shopt -u nullglob
+rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
+find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
 cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
 
-mkdir -p $PKG/install 
+mkdir -p $PKG/install
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -e $CWD/slack-required ]; then
+  cat $CWD/slack-required > $PKG/install/slack-required
+fi
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
