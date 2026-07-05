@@ -33,17 +33,13 @@ PRGNAM=sstp-client
 PKGNAM=${PRGNAM,,}
 SRCVERSION=1.0.20
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-shopt -s nullglob
-DOCFILES=(AUTHORS CONTRIBUTING COPYING* ChangeLog DEVELOPERS NEWS README.md TODO USING)
-shopt -u nullglob
-
-if [ -z "${ARCH:=""}" ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -88,7 +84,7 @@ find . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
@@ -119,7 +115,7 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   CXXFLAGS="$SLKCFLAGS" \
   ./configure \
   --prefix=/usr \
-  --libdir=/usr/lib${LIBDIRSUFFIX} \
+  --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --sysconfdir=/etc \
   --localstatedir=/var \
   --runstatedir=/run \
@@ -144,7 +140,7 @@ install -Dm644 "$CWD/files/sstp.options.sample" "$PKG/etc/sstpc/sstp.options.sam
 install -Dm744 "$CWD/files/50-sstp.PROFILE.sh.sample" "$PKG/etc/ppp/ip-up.d/50-sstp.PROFILE.sh.sample"
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
@@ -168,7 +164,7 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -a "${DOCFILES[@]}" "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a AUTHORS CONTRIBUTING COPYING* ChangeLog DEVELOPERS NEWS README.md TODO USING "$PKG/usr/doc/$PKGNAM-$VERSION"
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
