@@ -27,12 +27,13 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=devscripts
 PKGNAM=hardening-check
-VERSION=2.26.9
-BUILD=${BUILD:-2}
+VERSION=2.26.10
+BUILD=${BUILD:-1}
 ARCH=noarch
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -47,30 +48,30 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
 rm -rf work
-tar xvf $CWD/${PRGNAM}_${VERSION}.tar.xz
+tar xvf "$CWD/${PRGNAM}_$VERSION".tar.xz
 cd work
 
 chown -R root:root .
 chmod -R u+w,go+r-w,a-s .
 
-install -Dm755 scripts/$PKGNAM.pl $PKG/usr/bin/$PKGNAM
+install -Dm755 scripts/"$PKGNAM".pl "$PKG/usr/bin/$PKGNAM"
 
-mkdir -p $PKG/usr/man/man1
-help2man -s 1 -N scripts/hardening-check.pl --version-string=$VERSION | gzip -9 > $PKG/usr/man/man1/$PKGNAM.1.gz
+mkdir -p "$PKG"/usr/man/man1
+help2man -s 1 -N scripts/hardening-check.pl --version-string="$VERSION" | gzip -9 > "$PKG/usr/man/man1/$PKGNAM".1.gz
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp COPYING $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/${PKGNAM}.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp COPYING "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD${TAG}.txz
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG".txz
