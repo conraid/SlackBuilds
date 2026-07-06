@@ -25,18 +25,17 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=qtcurve
-SRCVERSION=c290e369c570ef56213c775335b678940694da06
+SRCVERSION=9293d7a4c582b1c1c0aac33a6eb921d655d0b28c
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
-
-DOCFILES="AUTHORS Bugs* COPYING README* ChangeLog.md README* TODO*"
 
 # Enable or disable QT/KDE 5/6 support
 # Set yes to QT6, QT5 and KDE6 (default in Slackware current)
@@ -46,7 +45,7 @@ ENABLE_QT6=${ENABLE_QT6:-YES}
 ENABLE_KDE5=${ENABLE_KDE5:-NO}
 ENABLE_KDE6=${ENABLE_KDE6:-YES}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -73,11 +72,11 @@ else
   LIBDIRSUFFIX=""
 fi
 
-mkdir -p $PKG $TMP $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$SRCVERSION
-tar xvf $CWD/$PKGNAM-$SRCVERSION.tar.bz2
-cd $PKGNAM-$SRCVERSION
+mkdir -p "$PKG" "$TMP" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$SRCVERSION"
+tar xvf "$CWD/$PKGNAM-$SRCVERSION".tar.bz2
+cd "$PKGNAM-$SRCVERSION"
 
 chown -R root:root .
 find -L . \
@@ -90,7 +89,7 @@ find -L . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
@@ -117,33 +116,52 @@ cmake \
   -DCMAKE_INSTALL_PREFIX=/usr \
   -DMAN_INSTALL_DIR=/usr/man \
   -DSYSCONF_INSTALL_DIR=/etc \
-  -DLIB_SUFFIX=${LIBDIRSUFFIX} \
+  -DLIB_SUFFIX="$LIBDIRSUFFIX" \
   -DBUILD_TESTING=OFF \
-  -DENABLE_QT4=$QT4 \
-  -DENABLE_QT6=$QT6 \
-  -DQTC_QT6_ENABLE_KDE=$KDE6 \
-  -DENABLE_QT5=$QT5 \
+  -DENABLE_QT4="$QT4" \
+  -DENABLE_QT6="$QT6" \
+  -DQTC_QT6_ENABLE_KDE="$KDE6" \
+  -DENABLE_QT5="$QT5" \
   -DENABLE_GTK2=true \
   ..
 
 make VERBOSE=1
-make install/strip VERBOSE=1 DESTDIR=$PKG
+make install/strip VERBOSE=1 DESTDIR="$PKG"
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 cd ..
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done || true
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r AUTHORS Bugs* COPYING README* ChangeLog.md README* TODO* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+fi
+
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
