@@ -1,0 +1,12 @@
+diff -Naupr a/src/tpm_library.c b/src/tpm_library.c
+--- a/src/tpm_library.c	2026-01-02 16:56:41.000000000 +0100
++++ b/src/tpm_library.c	2026-07-06 20:10:28.452715750 +0200
+@@ -438,7 +438,7 @@ static unsigned char *TPMLIB_GetPlaintex
+     char *start, *end;
+     unsigned char *plaintext = NULL;
+ 
+-    start = strstr(stream, starttag);
++    start = (char *)strstr(stream, starttag);
+     if (start) {
+         start += strlen(starttag);
+         while (isspace((int)*start))
