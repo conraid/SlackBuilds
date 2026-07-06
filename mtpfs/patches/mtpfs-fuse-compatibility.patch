@@ -1,0 +1,36 @@
+diff -Naupr a/mtpfs.c b/mtpfs.c
+--- a/mtpfs.c	2012-02-27 01:59:39.000000000 +0100
++++ b/mtpfs.c	2026-07-06 20:54:18.695222790 +0200
+@@ -623,7 +623,7 @@ mtpfs_release (const char *path, struct
+ }
+ 
+ void
+-mtpfs_destroy ()
++mtpfs_destroy (void *private_data)
+ {
+     enter_lock("destroy");
+     if (files) free_files(files);
+@@ -1293,7 +1293,7 @@ mtpfs_init ()
+ }
+ 
+ int
+-mtpfs_blank()
++mtpfs_blank(const char *path, mode_t mode)
+ {
+     // Do nothing
+ }
+diff -Naupr a/mtpfs.h b/mtpfs.h
+--- a/mtpfs.h	2012-02-24 05:37:14.000000000 +0100
++++ b/mtpfs.h	2026-07-06 21:03:54.661891868 +0200
+@@ -50,9 +50,9 @@ static int find_storage(const gchar * pa
+ 
+     /* fuse functions */
+ static void * mtpfs_init (void);
+-static int mtpfs_blank ();
++static int mtpfs_blank (const char *path, mode_t mode);
+ static int mtpfs_release (const char *path, struct fuse_file_info *fi);
+-void mtpfs_destroy ();
++void mtpfs_destroy (void *private_data);
+ static int mtpfs_readdir (const gchar * path, void *buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info *fi);
+ static int mtpfs_getattr (const gchar * path, struct stat *stbuf);
+ static int mtpfs_mknod (const gchar * path, mode_t mode, dev_t dev);
