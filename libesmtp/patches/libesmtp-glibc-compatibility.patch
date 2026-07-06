@@ -1,0 +1,34 @@
+diff -Naupr a/errors.c b/errors.c
+--- a/errors.c	2021-06-04 18:18:50.000000000 +0200
++++ b/errors.c	2026-07-06 19:27:34.087553323 +0200
+@@ -283,7 +283,7 @@ smtp_strerror (int error, char buf[], si
+ #elif HAVE_STRERROR_R
+     {
+       /* Assume the broken OSF1 strerror_r which returns an int. */
+-      int n = strerror_r (-error, buf, buflen);
++      char *p = strerror_r (-error, buf, buflen); int n = (p == NULL);
+ 
+       return n >= 0 ? buf : NULL;
+     }
+diff -Naupr a/smtp-api.c b/smtp-api.c
+--- a/smtp-api.c	2021-06-04 18:18:50.000000000 +0200
++++ b/smtp-api.c	2026-07-06 19:32:04.631050080 +0200
+@@ -31,6 +31,7 @@
+ 
+ #include <errno.h>
+ #include "api.h"
++#include "missing.h"
+ #include "libesmtp-private.h"
+ #include "headers.h"
+ 
+diff -Naupr a/smtp-tls.c b/smtp-tls.c
+--- a/smtp-tls.c	2021-06-04 18:18:50.000000000 +0200
++++ b/smtp-tls.c	2026-07-06 19:31:43.625024726 +0200
+@@ -21,6 +21,7 @@
+  */
+ 
+ #include <config.h>
++#include "missing.h"
+ 
+ /* Support for the SMTP STARTTLS verb.
+  */
