@@ -1,7 +1,7 @@
 #!/bin/bash
 # Slackware build script for John the Ripper (http://www.openwall.com/john/)
 #
-# Copyright 2008-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2008-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -24,22 +24,23 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=john
 PKGNAM=john
 SRCVERSION=1.9.0-jumbo-1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-14}
+BUILD=${BUILD:-15}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -62,25 +63,25 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.xz
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.xz
+cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
 chmod -R u+w,go+r-w,a-s .
 
 # Apply patches
-if [ -e $CWD/patches ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
+if [ -e "$CWD"/patches ]; then
+  if [ -e "$CWD"/patches/series ]; then
+    for PATCH in "$(cat "$CWD"/patches/series)"; do
+      patch -p1 -i "$CWD/patches/$PATCH"
     done
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD"/patches/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
@@ -98,74 +99,74 @@ if [[ "$ARCH" == "x86_64" ]]; then
   if grep -q '^flags.* avx' /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-avx
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-avx
   fi
 
   if grep -q "^flags.* xop" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-xop
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-xop
   fi
 
-    ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
-    make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john
+  ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
+  make clean; make
+  install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john
 
-    install -Dm755 $CWD/files/john-64.sh $PKG/usr/bin/john
+  install -Dm755 "$CWD"/files/john-64.sh "$PKG"/usr/bin/john
 elif [[ "$ARCH" == "x86" ]]; then
   LIBDIRSUFFIX=""
 
   if grep -q "^flags.* avx" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-avx
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-avx
   fi
 
   if grep -q "^flags.* xop" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-xop
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-xop
   fi
 
   if grep -q "^flags.* sse2" /proc/cpuinfo; then
-    ./configure $SLKCONF CFLAGS="$SLKCFLAGS -msse2 -fcommon"
+    ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -msse2 -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-sse2
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-sse2
   fi
 
   if grep -q "^flags.* mmx" /proc/cpuinfo; then
-    ./configure $SLKCONF CFLAGS="$SLKCFLAGS -mmmx -fcommon"
+    ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -mmmx -fcommon"
     make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john-mmx
+    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-mmx
   fi
 
-    ./configure $SLKCONF CFLAGS="$SLKCFLAGS -fcommon"
-    make clean; make
-    install -Dsm755 ../run/john $PKG/usr/libexec/john/john
+  ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fcommon"
+  make clean; make
+  install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john
 
-    install -Dm755 $CWD/files/john.sh $PKG/usr/bin/john
+  install -Dm755 "$CWD"/files/john.sh "$PKG"/usr/bin/john
 fi
 cd -
 
 # Add binaries
 for BIN in bitlocker2john calc_stat cprepair dmg2john eapmd5tojohn genmkvpwd hccap2john keepass2john mkvcalcproba putty2john racf2john raw2dyna relbench tgtsnarf uaf2john vncpcap2john wpapcap2john SIPdump; do
-  install -Dm755 run/$BIN -t "$PKG/usr/libexec/john"
+  install -Dm755 run/"$BIN" -t "$PKG/usr/libexec/john"
   ln -sf "/usr/libexec/john/$BIN" "$PKG/usr/bin/$BIN"
 done
 
 # Add scripts
 install -Dm755 run/{*.py,*.pl,*.rb,*.lua,mailer,benchmark-unify} -t "$PKG/usr/libexec/john"
 for ext in py pl rb lua; do
-	for script in run/*.$ext; do
-		ln -sf "/usr/libexec/john/$(basename "${script}")" "$PKG/usr/bin/$(basename "${script/.${ext}/}")"
-	done
+  for script in run/*."$ext"; do
+    ln -sf "/usr/libexec/john/$(basename "$script")" "$PKG/usr/bin/$(basename "${script/.${ext}/}")"
+  done
 done
 
 # Add mailer script
 install -Dm755 run/mailer "$PKG/usr/libexec/john/john-mailer"
 
 # Add kernel files
-mkdir -p $PKG/usr/share/john/kernels
+mkdir -p "$PKG"/usr/share/john/kernels
 install -Dm644 run/kernels/* -t "$PKG/usr/share/john/kernels"
 
 # Add config file
@@ -181,29 +182,40 @@ install -Dm644 run/john.zsh_completion "$PKG/usr/share/zsh/site-functions/_john"
 
 # Make symbolic link
 (
-cd $PKG/usr/bin
-ln -s /usr/bin/john unafs
-ln -s /usr/bin/john unique
-ln -s /usr/bin/john unshadows
-ln -s /usr/libexec/john/john-mailer john-mailer
+  cd "$PKG"/usr/bin
+  ln -s /usr/bin/john unafs
+  ln -s /usr/bin/john unique
+  ln -s /usr/bin/john unshadows
+  ln -s /usr/libexec/john/john-mailer john-mailer
 )
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q "shared object"; then
+    strip --strip-unneeded "$binary" 2>/dev/null || true
+  elif file "$binary" | grep -q "archive"; then
+    strip -g "$binary" 2>/dev/null || true
+  else
+    strip --strip-all "$binary" 2>/dev/null || true
+  fi
+done || true
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a doc/* $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -aL doc/* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
+rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
+find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then 
-  cat $CWD/slack-required > $PKG/install/slack-required 
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD${TAG}.txz
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG".txz
