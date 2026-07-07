@@ -33,7 +33,7 @@ PRGNAM=zlib
 PKGNAM=libminizip
 SRCVERSION=1.3.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-5}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -81,11 +81,12 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  if [ -e "$CWD"/patches/series ]; then
-    for PATCH in "$(cat "$CWD"/patches/series)"; do
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
-    done
+    done < "$CWD/patches/series"
   else
     for PATCH in "$CWD"/patches/*.patch; do
       patch -p1 -i "$PATCH"
@@ -122,14 +123,19 @@ make DESTDIR="$PKG" install
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 # Compress manual pages, fix symlinks, and remove empty directories
@@ -138,7 +144,7 @@ if [ -d "$PKG/usr/man" ]; then
   while read -r i; do
     TARGET=$(readlink "$i")
     case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#$PKG}" ;;
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
