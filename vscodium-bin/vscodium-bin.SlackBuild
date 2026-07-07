@@ -26,19 +26,20 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 SRCNAM=VSCodium
 PRGNAM=codium
 PKGNAM=vscodium-bin
-VERSION=1.121.03429
-BUILD=${BUILD:-2}
+VERSION=1.126.04524
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -55,21 +56,19 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
   ARCHTAR="x64"
 else
   echo "This platform is not supported"
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $SRCNAM-$VERSION
-mkdir $SRCNAM-$VERSION
-cd $SRCNAM-$VERSION
-tar xvf $CWD/$SRCNAM-linux-$ARCHTAR-$VERSION.tar.gz
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$SRCNAM-$VERSION"
+mkdir "$SRCNAM-$VERSION"
+cd "$SRCNAM-$VERSION"
+tar xvf "$CWD/$SRCNAM-linux-$ARCHTAR-$VERSION".tar.gz
 
 chown -R root:root .
 find -L . \
@@ -78,14 +77,17 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-mkdir -p $PKG/usr/share/$PRGNAM $PKG/usr/bin
-cp -r * $PKG/usr/share/$PRGNAM
+mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG"/usr/bin
+cp -r * "$PKG/usr/share/$PRGNAM"
+
+# Removed files to other architectures
+rm -rf "$PKG/usr/share/$PRGNAM"/resources/app/node_modules/@microsoft/mxc-sdk/bin/arm64/
 
 # Make node binaries executable
-find $PKG/usr/share/$PRGNAM -type f -name "*.node" -exec chmod 755 {} +
+find "$PKG/usr/share/$PRGNAM" -type f -name "*.node" -exec chmod 755 {} +
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -96,28 +98,28 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
 done
 
 # Fix permissions for all shared objects (.so)
-find $PKG -type f -name "*.so*" | while read -r library; do
+find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
-install -Dm644 $CWD/files/$PRGNAM.desktop -t $PKG/usr/share/applications
-install -Dm644 $PKG/usr/share/$PRGNAM/resources/app/resources/linux/code.png -t $PKG/usr/share/icons/hicolor/1024x1024/apps
+install -Dm644 "$CWD/files/$PRGNAM".desktop -t "$PKG"/usr/share/applications
+install -Dm644 "$PKG/usr/share/$PRGNAM"/resources/app/resources/linux/code.png -t "$PKG"/usr/share/icons/hicolor/1024x1024/apps
 
-ln -s /usr/share/$PRGNAM/bin/$PRGNAM $PKG/usr/bin/$PRGNAM
+ln -s /usr/share/"$PRGNAM/bin/$PRGNAM" "$PKG/usr/bin/$PRGNAM"
 
 # Install bash completion
-install -Dm644 resources/completions/bash/$PRGNAM $PKG/usr/share/bash-completion/completions/$PRGNAM
+install -Dm644 resources/completions/bash/"$PRGNAM" "$PKG/usr/share/bash-completion/completions/$PRGNAM"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp resources/app/LICENSE.txt $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp resources/app/LICENSE.txt "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
