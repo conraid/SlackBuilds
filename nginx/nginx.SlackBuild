@@ -29,23 +29,22 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=nginx
 VERSION=1.31.2
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="CHANGES* LICENSE README"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -68,12 +67,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz
-cd $PKGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION"
+tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz
+cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -88,18 +87,18 @@ sed -i '/-Werror/d' auto/cc/gcc
 
 # Fix the nginx.conf file for html and virtual server directory.
 sed -i -e '/root[ ]*html/s|html;|/var/www/&|' \
-       -e '$s|.*|    include /etc/nginx/conf.d/\*.conf;\n&|' \
-       -e 's|^events.*|include /etc/nginx/modules/\*.conf;\n\n&|' \
-       conf/$PKGNAM.conf
+  -e '$s|.*|    include /etc/nginx/conf.d/\*.conf;\n&|' \
+  -e 's|^events.*|include /etc/nginx/modules/\*.conf;\n\n&|' \
+  conf/"$PKGNAM".conf
 
 ./configure \
   --with-cc-opt="$SLKCFLAGS" \
   --prefix=/usr \
   --sbin-path=/usr/sbin/nginx \
   --conf-path=/etc/nginx/nginx.conf \
-  --pid-path=/run/nginx.pid \
+  --pid-path=/var/run/nginx.pid \
   --lock-path=/var/lock/subsys \
-  --modules-path=/usr/lib${LIBDIRSUFFIX}/nginx/modules \
+  --modules-path=/usr/lib"$LIBDIRSUFFIX"/nginx/modules \
   --user=nobody \
   --group=nogroup \
   --error-log-path=/var/log/nginx/error.log \
@@ -114,6 +113,7 @@ sed -i -e '/root[ ]*html/s|html;|/var/www/&|' \
   --with-poll_module \
   --with-http_ssl_module \
   --with-http_v2_module \
+  --with-http_v3_module \
   --with-http_realip_module \
   --with-http_addition_module \
   --with-http_sub_module \
@@ -147,69 +147,80 @@ sed -i -e '/root[ ]*html/s|html;|/var/www/&|' \
   --with-threads
 
 make
-make DESTDIR=$PKG INSTALLDIRS=vendor INSTALLVENDORMAN3DIR=/usr/man/man3 install
+make DESTDIR="$PKG" INSTALLDIRS=vendor INSTALLVENDORMAN3DIR=/usr/man/man3 install
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
-mkdir -p $PKG/usr/man/man8
-install -m 0644 objs/$PKGNAM.8 $PKG/usr/man/man8
-find $PKG/usr/man -type f -exec gzip -9 {} \;
+mkdir -p "$PKG"/usr/man/man8
+install -m 0644 objs/"$PKGNAM".8 "$PKG"/usr/man/man8
+find "$PKG"/usr/man -type f -exec gzip -9 {} \;
 
 # Remove perllocal.pod and other special files
-find $PKG -name perllocal.pod -o -name ".packlist" -o -name "*.bs" | xargs rm -f || true
+find "$PKG" -name perllocal.pod -o -name ".packlist" -o -name "*.bs" | xargs rm -f || true
 
-find $PKG -perm 444 -exec chmod 0644 {} \;
-find $PKG -perm 555 -exec chmod 0755 {} \;
+find "$PKG" -perm 444 -exec chmod 0644 {} \;
+find "$PKG" -perm 555 -exec chmod 0755 {} \;
 
 # Make the temp path.
-mkdir -p $PKG/var/lib/$PKGNAM
-chmod 0700 $PKG/var/lib/$PKGNAM
-chown nobody $PKG/var/lib/$PKGNAM
+mkdir -p "$PKG/var/lib/$PKGNAM"
+chmod 0700 "$PKG/var/lib/$PKGNAM"
+chown nobody "$PKG/var/lib/$PKGNAM"
 
 # Move html directory
-mkdir -p $PKG/var/www
-mv $PKG/usr/html $PKG/var/www
+mkdir -p "$PKG"/var/www
+mv "$PKG"/usr/html "$PKG"/var/www
 
 # Add an init script
-mkdir -p $PKG/etc/rc.d
-cat $CWD/files/rc.nginx > $PKG/etc/rc.d/rc.nginx.new
+mkdir -p "$PKG"/etc/rc.d
+cat "$CWD"/files/rc.nginx > "$PKG"/etc/rc.d/rc.nginx.new
 
-mkdir -p $PKG/etc/logrotate.d
-cat $CWD/files/nginx.logrotate > $PKG/etc/logrotate.d/nginx.new
+mkdir -p "$PKG"/etc/logrotate.d
+cat "$CWD"/files/nginx.logrotate > "$PKG"/etc/logrotate.d/nginx.new
 
 # Set the permissions for the log directory.
-chown nobody $PKG/var/log/$PKGNAM
-chmod 750 $PKG/var/log/$PKGNAM
+chown nobody "$PKG/var/log/$PKGNAM"
+chmod 750 "$PKG/var/log/$PKGNAM"
 
 # Create sub-directory for virtual servers.
-mkdir $PKG/etc/$PKGNAM/conf.d
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
+mkdir "$PKG/etc/$PKGNAM"/conf.d
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 
 # Don't clobber config files
-for i in $(find $PKG/etc/$PKGNAM -type f ! -name "*\.default"); do
-  mv "$i" "$i".new
+find "$PKG/etc/$PKGNAM" -type f ! -name "*.default" -print0 | while IFS= read -r -d '' i; do
+  mv "$i" "${i}.new"
 done
 
 # Install vim files
 for i in ftdetect ftplugin indent syntax; do
-install -Dm644 contrib/vim/$i/nginx.vim $PKG/usr/share/vim/vimfiles/$i/nginx.vim
+  install -Dm644 contrib/vim/"$i"/nginx.vim "$PKG/usr/share/vim/vimfiles/$i"/nginx.vim
 done
 
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cp -a CHANGES* LICENSE README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
