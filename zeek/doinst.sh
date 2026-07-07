@@ -11,8 +11,7 @@ config() {
   # Otherwise, we leave the .new copy for the admin to consider...
 }
 
-if [ -d etc/zeek ]; then
-  for NEW in $(find /etc/zeek -name "*.new"); do
-    [ -e "$NEW" ] && config "$NEW"
-  done
-fi
+config etc/zeek/networks.cfg.new
+config etc/zeek/node.cfg.new
+config etc/zeek/zeekctl.cfg.new
+config etc/zeek/zkg/config.new
