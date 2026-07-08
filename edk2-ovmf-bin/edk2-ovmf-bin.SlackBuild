@@ -27,23 +27,24 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=edk2-ovmf
-PKGNAM=$(echo $PRGNAM)-bin
-SRCVERSION=20260508-6.fc45
+PKGNAM=$(echo "$PRGNAM")-bin
+SRCVERSION=20260508-9.fc45
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -59,37 +60,39 @@ if ! [ "$ARCH" = "x86_64" ]; then
   echo "$ARCH is not supported."
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$VERSION
-mkdir $PRGNAM-$VERSION
-cd $PRGNAM-$VERSION
-rpm2cpio $CWD/$PRGNAM-${SRCVERSION}.noarch.rpm | cpio -idmv
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$VERSION"
+mkdir "$PRGNAM-$VERSION"
+cd "$PRGNAM-$VERSION"
+rpm2cpio "$CWD/$PRGNAM-$SRCVERSION".noarch.rpm | cpio -idmv
 
 chown -R root:root .
 find -L . \
- \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 \
   -o -perm 511 \) -exec chmod 755 {} \; -o \
- \( -perm 666 -o -perm 664 -o -perm 640 -o -perm 600 -o -perm 444 \
+  \( -perm 666 -o -perm 664 -o -perm 640 -o -perm 600 -o -perm 444 \
   -o -perm 440 -o -perm 400 \) -exec chmod 644 {} \;
 
-mkdir -p $PKG/usr/share
-cp -r usr/share/edk2/ovmf $PKG/usr/share/edk2-ovmf-x64
+mkdir -p "$PKG"/usr/share
+cp -r usr/share/edk2/ovmf "$PKG"/usr/share/edk2-ovmf-x64
+
 # Firmware-loading specifications; the files do not conflict with Qemu.
-cp -r usr/share/qemu $PKG/usr/share/qemu
-sed -i 's|edk2/ovmf|edk2-ovmf-x64|g' $PKG/usr/share/qemu/firmware/*x64*
+cp -r usr/share/qemu "$PKG"/usr/share/qemu
+sed -i 's|edk2/ovmf|edk2-ovmf-x64|g' "$PKG"/usr/share/qemu/firmware/*x64*
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
-cp usr/share/licenses/edk2-ovmf/* $PKG/usr/doc/$PKGNAM-$VERSION
-cp usr/share/doc/edk2-ovmf/* $PKG/usr/doc/$PKGNAM-$VERSION
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cp usr/share/licenses/edk2-ovmf/* "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp usr/share/doc/edk2-ovmf/* "$PKG/usr/doc/$PKGNAM-$VERSION"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
