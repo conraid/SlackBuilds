@@ -27,19 +27,18 @@
 #
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=httraqt
 VERSION=1.4.11
-BUILD=${BUILD:-8}
+BUILD=${BUILD:-9}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="LICENSE* README"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -66,12 +65,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz
-cd $PKGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION"
+tar xvf "$CWD"/"$PKGNAM-$VERSION".tar.gz
+cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -84,7 +83,7 @@ find -L . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
@@ -105,14 +104,14 @@ cmake -Wno-dev \
   ..
 
 make
-make DESTDIR=$PKG install
+make DESTDIR="$PKG" install
 cd ..
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -122,32 +121,31 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
   fi
 done
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r LICENSE* README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cat "$CWD"/"$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
 
 # Fix httraqt.desktop icon extension and permissions
-if [ -f $PKG/usr/share/applications/httraqt.desktop ]; then
-  sed -i 's/^Icon=httraqt.xpm/Icon=httraqt/' $PKG/usr/share/applications/httraqt.desktop
-  chmod 644 $PKG/usr/share/applications/httraqt.desktop
+if [ -f "$PKG"/usr/share/applications/httraqt.desktop ]; then
+  sed -i 's/^Icon=httraqt.xpm/Icon=httraqt/' "$PKG"/usr/share/applications/httraqt.desktop
+  chmod 644 "$PKG"/usr/share/applications/httraqt.desktop
 fi
 
 # Convert legacy XPM to PNG to satisfy strict linter MIME checks
-if [ -f $PKG/usr/share/icons/hicolor/32x32/apps/httraqt.xpm ]; then
-  convert $PKG/usr/share/icons/hicolor/32x32/apps/httraqt.xpm $PKG/usr/share/icons/hicolor/32x32/apps/httraqt.png
-  rm -f $PKG/usr/share/icons/hicolor/32x32/apps/httraqt.xpm
+if command -v magick &> /dev/null && [ -f "$PKG"/usr/share/icons/hicolor/32x32/apps/httraqt.xpm ]; then
+  magick "$PKG"/usr/share/icons/hicolor/32x32/apps/httraqt.xpm "$PKG"/usr/share/icons/hicolor/32x32/apps/httraqt.png
+  rm -f "$PKG"/usr/share/icons/hicolor/32x32/apps/httraqt.xpm
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
