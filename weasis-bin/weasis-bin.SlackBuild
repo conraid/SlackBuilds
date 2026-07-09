@@ -26,19 +26,20 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=weasis
 PKGNAM=weasis-bin
-SRCVERSION=4.7.0
+SRCVERSION=4.7.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -62,17 +63,17 @@ else
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-mkdir -p $PRGNAM-$SRCVERSION
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+mkdir -p "$PRGNAM-$SRCVERSION"
+cd "$PRGNAM-$SRCVERSION"
 
-ar -x $CWD/${PRGNAM}_${SRCVERSION}-1_${DEBARCH}.deb
-tar --zstd -f data.tar.zst -xC $PKG
+ar -x "$CWD/${PRGNAM}_$SRCVERSION-1_$DEBARCH".deb
+tar --zstd -f data.tar.zst -xC "$PKG"
 
-cd $PKG
+cd "$PKG"
 
 chown -R root:root .
 find . \
@@ -82,12 +83,12 @@ find . \
   -exec chmod 644 {} \;
 
 # Fix permissions for all shared objects (.so)
-find $PKG -type f -name "*.so*" | while read -r library; do
+find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -97,31 +98,40 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
   fi
 done
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
-cp $PKG/opt/$PRGNAM/share/doc/copyright $PKG/usr/doc/$PKGNAM-$VERSION
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
+cp "$PKG/opt/$PRGNAM"/share/doc/copyright "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
 
 mkdir -p "$PKG/usr/bin"
 ln -s "/opt/$PRGNAM/bin/Weasis" "$PKG/usr/bin/weasis"
 ln -s "/opt/$PRGNAM/bin/Dicomizer" "$PKG/usr/bin/dicomizer"
 
 # Add a desktop file
-install -Dm644 $PKG/opt/$PRGNAM/lib/$PRGNAM-Weasis.desktop $PKG/usr/share/applications/Weasis.desktop
-install -Dm644 $PKG/opt/$PRGNAM/lib/$PRGNAM-Dicomizer.desktop $PKG/usr/share/applications/Dicomizer.desktop
+install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM"-Weasis.desktop "$PKG"/usr/share/applications/Weasis.desktop
+install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM"-Dicomizer.desktop "$PKG"/usr/share/applications/Dicomizer.desktop
 
 # Add an icon
-install -Dm644 $PKG/opt/$PRGNAM/lib/Weasis.png $PKG/usr/share/pixmaps/Weasis.png
+install -Dm644 "$PKG/opt/$PRGNAM"/lib/Weasis.png "$PKG"/usr/share/pixmaps/Weasis.png
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
