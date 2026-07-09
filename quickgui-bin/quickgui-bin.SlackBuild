@@ -26,19 +26,20 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=quickgui
 PKGNAM=quickgui-bin
 SRCVERSION=1.2.10
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-5}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -54,22 +55,20 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "x86_64" ]; then
-  LIBDIRSUFFIX="64"
-else
+if ! [ "$ARCH" = "x86_64" ]; then
   echo "This platform is not supported"
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-mkdir -p $PRGNAM-$SRCVERSION
-cd $PRGNAM-$SRCVERSION
-ar -x $CWD/$PRGNAM-$VERSION*.deb
-tar xvf data.tar.zst -C $PKG
-cd $PKG
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+mkdir -p "$PRGNAM-$SRCVERSION"
+cd "$PRGNAM-$SRCVERSION"
+ar -x "$CWD"/"$PRGNAM-$VERSION"*.deb
+tar xvf data.tar.zst -C "$PKG"
+cd "$PKG"
 
 chown -R root:root .
 find . \
@@ -79,7 +78,7 @@ find . \
   -exec chmod 644 {} \;
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -90,35 +89,36 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
 done
 
 # Fix permissions for all shared objects (.so)
-find $PKG -type f -name "*.so*" | while read -r library; do
+find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
 # Make symlink
-mkdir -p $PKG/usr/bin
-ln -s /usr/share/quickgui/quickgui $PKG/usr/bin/quickgui
+mkdir -p "$PKG"/usr/bin
+ln -s /usr/share/quickgui/quickgui "$PKG"/usr/bin/quickgui
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD"/"$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION"/"$PKGNAM".SlackBuild
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 # Resize upstream icons to match their directory size
-if command -v convert &> /dev/null; then
-  convert $PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png -resize 128x128 $PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png
-  convert $PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png -resize 256x256 $PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png
+if command -v magick &> /dev/null; then
+  magick "$PKG"/usr/share/icons/hicolor/128x128/apps/quickgui.png -resize 128x128 "$PKG"/usr/share/icons/hicolor/128x128/apps/quickgui.png
+  magick "$PKG"/usr/share/icons/hicolor/256x256/apps/quickgui.png -resize 256x256 "$PKG"/usr/share/icons/hicolor/256x256/apps/quickgui.png
 fi
 
 # Fix quickgui.desktop validation errors
-if [ -f $PKG/usr/share/applications/quickgui.desktop ]; then
-  sed -i 's/^Version=.*/Version=1.0/' $PKG/usr/share/applications/quickgui.desktop
-  sed -i 's/^Categories=.*/Categories=System;/' $PKG/usr/share/applications/quickgui.desktop
+if [ -f "$PKG"/usr/share/applications/quickgui.desktop ]; then
+  sed -i 's/^Version=.*/Version=1.0/' "$PKG"/usr/share/applications/quickgui.desktop
+  sed -i 's/^Categories=.*/Categories=System;/' "$PKG"/usr/share/applications/quickgui.desktop
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
