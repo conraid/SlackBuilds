@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PKGNAM=ntopng
 SRCVERSION=6.6
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-7}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg-ntop} # I use a different directory than usual because to make things easier for me I have to delete the whole directory.
 PKG=$TMP/package-$PKGNAM/
@@ -73,12 +73,30 @@ rm -rf "$PKGNAM-$SRCVERSION"
 tar xvf "$CWD/$PKGNAM-$SRCVERSION".tar.gz || tar xvf "$CWD/$SRCVERSION".tar.gz
 cd "$PKGNAM-$SRCVERSION"
 
-if [ ! -d "clickhouse-cpp" ] || [ "$(ls -A clickhouse-cpp)" = "" ]; then
-  cd third-party
-  git clone https://github.com/ClickHouse/clickhouse-cpp/
-  cd clickhouse-cpp
-  git checkout 69195246a3b39542c397ef27df9f46ec4a4bf206
-  cd ../..
+# Function to retrieve the submodule hash from ntopng.
+# Exits with an error if the API fails or if the hash is not found.
+get_ntopng_submodule_hash() {
+  local hash
+  # If curl fails, pipefail will cause the entire pipeline to fail
+  hash=$(curl -sS "https://api.github.com/repos/ntop/ntopng/git/trees/${VERSION}?recursive=1" | \
+    jq -e -r --arg PATH "$1" '.tree[] | select(.path==$PATH) | .sha')
+
+  # If jq returns "null" or if the variable is empty, exit with an error
+  if [ "$hash" = "" ] || [ "$hash" = "null" ]; then
+    echo "Error: unable to retrieve hash for submodule $1 (version ${VERSION})" >&2
+    exit 1
+  fi
+
+  echo "$hash"
+}
+
+# Check and clone clickhouse-cpp inside third-party
+if [ "$(find third-party/clickhouse-cpp -mindepth 1 -print -quit 2>/dev/null)" = "" ]; then
+  # Retrieve the commit dynamically. If it fails, the script terminates here.
+  COMMIT_CLICKHOUSE=$(get_ntopng_submodule_hash "third-party/clickhouse-cpp")
+
+  git clone https://github.com/ClickHouse/clickhouse-cpp third-party/clickhouse-cpp
+  git -C third-party/clickhouse-cpp checkout "$COMMIT_CLICKHOUSE"
 fi
 
 chown -R root:root .
@@ -169,6 +187,13 @@ cat contrib/ntopng.conf.example > "$PKG"/etc/ntopng/ntopng.conf.new
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -aL COPYING* LICENSE* README* packages/etc/init.d doc/* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
+
+# Fix broken relative symlink by pointing it to the actual Slackware doc directory
+if [ -L "$PKG/usr/share/ntopng/httpdocs/geoip/README.geolocation.md" ]; then
+  rm "$PKG/usr/share/ntopng/httpdocs/geoip/README.geolocation.md"
+  ln -s "/usr/doc/$PKGNAM-$VERSION/README.geolocation.md" "$PKG/usr/share/ntopng/httpdocs/geoip/README.geolocation.md"
+fi
 
 mkdir -p "$PKG"/install
 cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
