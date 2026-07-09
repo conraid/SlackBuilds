@@ -27,20 +27,19 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=libtorrent
 PKGNAM=libtorrent-rasterbar
-VERSION=2.0.13
+VERSION=2.1.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS COPYING ChangeLog NEWS README docs"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -67,37 +66,43 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION $PRGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz || tar xvf $CWD/$PRGNAM-$VERSION.tar.gz
-cd $PKGNAM-$VERSION || cd $PRGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION" "$PRGNAM-$VERSION"
+tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz || tar xvf "$CWD/$PRGNAM-$VERSION".tar.gz
+cd "$PKGNAM-$VERSION" || cd "$PRGNAM-$VERSION"
 
-REPO_URL="https://github.com/arvidn/libtorrent.git"
 get_submodule_hash() {
   curl -s "https://api.github.com/repos/arvidn/libtorrent/git/trees/v${VERSION}?recursive=1" | \
     jq -r --arg PATH "$1" '.tree[] | select(.path==$PATH) | .sha'
 }
 
 # Check and clone try_signal
-if [ -z "$(find deps/try_signal -mindepth 1 -print -quit)" ]; then
+if [ "$(find deps/try_signal -mindepth 1 -print -quit)" = "" ]; then
   COMMIT_TRY_SIGNAL=$(get_submodule_hash "deps/try_signal")
-  git clone https://github.com/arvidn/try_signal deps/try_signal
-  echo git -C deps/try_signal checkout "$COMMIT_TRY_SIGNAL"
+  git clone --recursive https://github.com/arvidn/try_signal deps/try_signal
+  git -C deps/try_signal checkout "$COMMIT_TRY_SIGNAL"
 fi
 
 # Check and clone boost-asio-gnutls
-if [ -z "$(find deps/asio-gnutls -mindepth 1 -print -quit)" ]; then
+if [ "$(find deps/asio-gnutls -mindepth 1 -print -quit)" = "" ]; then
   COMMIT_ASIO=$(get_submodule_hash "deps/asio-gnutls")
-  git clone https://github.com/paullouisageneau/boost-asio-gnutls deps/asio-gnutls
+  git clone --recursive https://github.com/paullouisageneau/boost-asio-gnutls deps/asio-gnutls
   git -C deps/asio-gnutls checkout "$COMMIT_ASIO"
 fi
 
+# Check and clone libdatachannel
+if [ "$(find deps/libdatachannel -mindepth 1 -print -quit)" = "" ]; then
+  COMMIT_DATACHANNEL=$(get_submodule_hash "deps/libdatachannel")
+  git clone --recursive https://github.com/paullouisageneau/libdatachannel/ deps/libdatachannel
+  git -C deps/libdatachannel checkout "$COMMIT_DATACHANNEL"
+fi
+
 # Check and clone libsimulator
-if [ -z "$(find simulation/libsimulator -mindepth 1 -print -quit)" ]; then
+if [ "$(find simulation/libsimulator -mindepth 1 -print -quit)" = "" ]; then
   COMMIT_SIMULATOR=$(get_submodule_hash "simulation/libsimulator")
-  git clone https://github.com/arvidn/libsimulator simulation/libsimulator
+  git clone --recursive https://github.com/arvidn/libsimulator simulation/libsimulator
   git -C simulation/libsimulator checkout "$COMMIT_SIMULATOR"
 fi
 
@@ -109,14 +114,15 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e $CWD/patches ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
-    done
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
+      patch -p1 -i "$CWD/patches/$PATCH"
+    done < "$CWD/patches/series"
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD"/patches/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
@@ -136,32 +142,52 @@ cmake -Wno-dev \
   ..
 
 make
-make DESTDIR=$PKG install
+make DESTDIR="$PKG" install
 
 cd ..
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2> /dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a AUTHORS COPYING ChangeLog NEWS README docs "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG"/install
+cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+if [ -e "$CWD"/slack-required ]; then
+  cat "$CWD"/slack-required > "$PKG"/install/slack-required
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
