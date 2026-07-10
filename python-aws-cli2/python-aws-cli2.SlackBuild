@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=aws-cli
 PKGNAM=python-aws-cli2
-SRCVERSION=2.35.19
+SRCVERSION=2.35.20
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -60,7 +60,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -70,22 +70,24 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \+
 
-mkdir -p "$PKG"/opt/aws-cli2
-python3 -m venv "$PKG"/opt/aws-cli2/venv
-source "$PKG"/opt/aws-cli2/venv/bin/activate
-pip install --upgrade pip setuptools wheel
-pip install .
-deactivate
+mkdir -p "$PKG/opt/aws-cli2"
+python3 -m venv --copies "$PKG/opt/aws-cli2/venv"
+"$PKG/opt/aws-cli2/venv/bin/pip" --no-cache-dir install --upgrade pip setuptools wheel
+"$PKG/opt/aws-cli2/venv/bin/pip" --no-cache-dir install .
+find "$PKG/opt/aws-cli2/venv/bin" -type f -exec sed -i s"|$PKG||g" {} +
+if [ -f "$PKG/opt/aws-cli2/venv/pyvenv.cfg" ]; then
+  sed -i "s|$PKG||g" "$PKG/opt/aws-cli2/venv/pyvenv.cfg"
+fi
+find -H "$PKG/opt/aws-cli2" -follow -name __pycache__"" -type d -exec rm -rf {} + 2>/dev/null || true
+find -H "$PKG/opt/aws-cli2" -follow -name "*.pyc" -type f -delete 2>/dev/null || true
 
-find "$PKG"/opt/aws-cli2/venv/bin -type f -exec sed -i "s|$PKG||g" {} +
-
-mkdir -p "$PKG"/usr/bin
-cat << EOF > $PKG/usr/bin/aws
+mkdir -p "$PKG/usr/bin"
+cat << EOF > "$PKG/usr/bin/aws"
 #!/bin/sh
 exec /opt/aws-cli2/venv/bin/aws "\$@"
 EOF
 
-chmod 755 "$PKG"/usr/bin/aws
+chmod 755 "$PKG/usr/bin/aws"
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -117,14 +119,14 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r LICENSE* *.txt *.md *.rst "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cp -r LICENSE.txt README.rst "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
