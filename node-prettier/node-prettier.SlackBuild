@@ -27,11 +27,12 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=prettier
 PKGNAM=node-${PRGNAM,,}
-SRCVERSION=3.9.4
+SRCVERSION=3.9.5
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -39,9 +40,7 @@ TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="[A-Z][A-Z]* *.md ChangeLog"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -80,10 +79,10 @@ case "$ARCH" in
     ;;
 esac
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
 
-cd $PKG
+cd "$PKG"
 chown -R root:root .
 find . \
   \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
@@ -91,21 +90,21 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-mkdir -p $PKG/usr/lib${LIBDIRSUFFIX}
+mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
 
-DESTDIR=$PKG npm install --user root --location=global --prefix $PKG/usr $CWD/$PRGNAM-$VERSION.tgz
+DESTDIR=$PKG npm install --user root --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
 # Remove root node_modules
-rm -rf $PKG/usr/lib${LIBDIRSUFFIX}/node_modules/root
+rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir $PKG/usr/etc || true
+rmdir "$PKG/usr/etc" || true
 
 # Remove unneeded files.
-find $PKG/usr \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
+find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
 # Remove occurrences of $PKG
-find $PKG -name "package.json" \
+find "$PKG" -name package.json"" \
   -exec sed -e "s|$TMP/$PRGNAM-build||" \
   -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
   -e "s|$CWD||g" \
@@ -113,11 +112,11 @@ find $PKG -name "package.json" \
 
 # Remove prebuilds not matching our platform
 if [ -d "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" ]; then
-  find "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" -type d -name "prebuilds" | while read -r PREPATH; do
+  find "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" -type d -name prebuilds"" | while read -r PREPATH; do
     for DIR in "$PREPATH"/*/; do
       [ -d "$DIR" ] || continue
       DIR_NAME=$(basename "$DIR")
-      if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *"-musl"* ]]; then
+      if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *-musl""* ]]; then
         echo "  Removing unused platform: $DIR_NAME"
         rm -rf "$DIR"
       fi
@@ -127,21 +126,22 @@ fi
 
 # Find all ELF binaries and remove insecure references to /tmp
 find "$PKG" -type f | while read -r file; do
-  if file "$file" | grep -E -q "ELF.*(executable|shared object)"; then
-    if patchelf --print-rpath "$file" 2>/dev/null | grep -q "/tmp"; then
+  if file "$file" | grep -E -q ELF."*(executable|shared object)"; then
+    if patchelf --print-rpath "$file" 2>/dev/null | grep -q /tmp""; then
       patchelf --remove-rpath "$file"
     fi
   fi
 done
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
