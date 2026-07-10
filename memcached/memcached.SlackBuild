@@ -29,7 +29,7 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=memcached
-VERSION=1.6.44
+VERSION=1.6.45
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -52,10 +52,10 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i686" ]; then
+if [ "$ARCH" = i686"" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
+elif [ "$ARCH" = x86_64"" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
@@ -67,7 +67,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xzvf "$CWD/$PKGNAM-$VERSION".tar.gz
+tar xzvf "$CWD/$PKGNAM-$VERSION.tar.gz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -78,7 +78,7 @@ find . \
   -exec chmod 644 {} \+
 
 # Set 64bit config
-[ "$ARCH" = "x86_64" ] && CONF64="--enable-64bit" || CONF64=""
+[ "$ARCH" = x86_64"" ] && CONF64=--enable-64bit"" || CONF64=""
 
 # Apply patches
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
@@ -89,7 +89,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -108,8 +108,8 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --disable-docs \
   --enable-sasl \
   --enable-sasl-pwdb \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux "$CONF64"
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux" "$CONF64"
 
 make
 make DESTDIR="$PKG" install-strip
@@ -118,22 +118,27 @@ make DESTDIR="$PKG" install-strip
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Install memcached-tool
-install -Dm755 scripts/memcached-tool "$PKG"/usr/bin/memcached-tool
-install -Dm644 scripts/memcached-tool.1 "$PKG"/usr/man/man1/memcached-tool.1
+install -Dm755 scripts/memcached-tool "$PKG/usr/bin/memcached-tool"
+install -Dm644 scripts/memcached-tool.1 "$PKG/usr/man/man1/memcached-tool.1"
 
 # Install init and conf files (thanks to Marcel Saegebarth)
-install -Dm644 "$CWD"/files/rc.memcached "$PKG"/etc/rc.d/rc.memcached.new
-install -Dm644 "$CWD"/files/memcached.conf "$PKG"/etc/memcached.conf.new
+install -Dm644 "$CWD/files/rc.memcached" "$PKG/etc/rc.d/rc.memcached.new"
+install -Dm644 "$CWD/files/memcached.conf" "$PKG/etc/memcached.conf.new"
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 # Compress manual pages, fix symlinks, and remove empty directories
@@ -142,7 +147,7 @@ if [ -d "$PKG/usr/man" ]; then
   while read -r i; do
     TARGET=$(readlink "$i")
     case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#$PKG}" ;;
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
@@ -151,14 +156,15 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -r AUTHORS COPYING ChangeLog NEWS README TODO doc/CONTRIBUTORS doc/m*.txt doc/p*.txt "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
