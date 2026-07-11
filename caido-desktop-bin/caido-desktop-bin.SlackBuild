@@ -26,21 +26,20 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=caido-desktop
 PKGNAM=${PRGNAM,,}-bin
-SRCVERSION=0.57.0
+SRCVERSION=0.57.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="LICENSE*"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -56,18 +55,18 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "x86_64" ]; then
+if [ "$ARCH" = x86_64"" ]; then
   DIRARCH=x64
 else
   echo "$ARCH is not supported."
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$DIRARCH-linux
-tar xvf $CWD/$PRGNAM-v$SRCVERSION-linux-$ARCH.tar.gz
-cd $PRGNAM-$DIRARCH-linux
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$DIRARCH-linux"
+tar xvf "$CWD/$PRGNAM-v$SRCVERSION-linux-$ARCH.tar.gz"
+cd "$PRGNAM-$DIRARCH-linux"
 
 chown -R root:root .
 find . \
@@ -76,48 +75,47 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-mkdir -p $PKG/usr/share/$PRGNAM $PKG/usr/bin
-cp -a --no-preserve=ownership * $PKG/usr/share/$PRGNAM
+mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
+cp -a --no-preserve=ownership * "$PKG/usr/share/$PRGNAM"
 ln -s "/usr/share/$PRGNAM/caido" "$PKG/usr/bin/caido"
 
 # Remove windows-only files
-rm -rf $PKG/usr/share/$PRGNAM/resources/app.asar.unpacked/node_modules/win-version-info
+rm -rf "$PKG/usr/share/$PRGNAM/resources/app.asar.unpacked/node_modules/win-version-info"
 
 # Fix broken python3 symlink from upstream CI build
-( cd $PKG/usr/share/caido-desktop/resources/app.asar.unpacked/node_modules/registry-js/build/node_gyp_bins
+( cd "$PKG/usr/share/caido-desktop/resources/app.asar.unpacked/node_modules/registry-js/build/node_gyp_bins"
   rm -f python3
   ln -s /usr/bin/python3 python3
 )
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
+find "$PKG" -type f -exec file {} + | grep -E ELF"|archive" | cut -f 1 -d : | while read -r binary ; do
+  if file "$binary" | grep -q shared" object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
+  elif file "$binary" | grep -q archive""; then
     strip -g "$binary" 2>/dev/null || true
   else
     strip --strip-all "$binary" 2>/dev/null || true
   fi
 done
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION 2>/dev/null || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 # Add a desktop file
-install -Dm644 $CWD/files/caido.desktop $PKG/usr/share/applications/caido.desktop
+install -Dm644 "$CWD/files/caido.desktop" "$PKG/usr/share/applications/caido.desktop"
 
 # Add an icon
-install -Dm644 $CWD/files/caido.png $PKG/usr/share/icons/hicolor/256x256/apps/caido.png
+install -Dm644 "$CWD/files/caido.png" "$PKG/usr/share/icons/hicolor/256x256/apps/caido.png"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
