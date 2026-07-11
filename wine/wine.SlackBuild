@@ -29,11 +29,12 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=wine
 PKGNAM=wine
-SRCVERSION=11.12
+SRCVERSION=11.13
 STAGEVERSION=${STAGEVERSION:-$SRCVERSION}
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
@@ -44,9 +45,7 @@ OUTPUT=${OUTPUT:-/tmp}
 
 STAGING=${STAGING:-YES}
 
-DOCFILES="ANNOUNCE AUTHORS COPYING.LIB LICENSE* README VERSION"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -62,7 +61,7 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "x86_64" ]; then
+if [ "$ARCH" = x86_64"" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
@@ -70,46 +69,48 @@ else
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION $PRGNAM-staging-$STAGEVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.xz
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION" "$PRGNAM-staging-$STAGEVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.xz"
 
 # Apply staging patches
-if [ -e $CWD/$PRGNAM-staging-$STAGEVERSION.tar.gz ] && [ $STAGING = "YES" ]; then
+if [ -e "$CWD/$PRGNAM-staging-$STAGEVERSION.tar.gz" ] && [ "$STAGING" = YES"" ]; then
   echo "Apply staging patches..."
 
-  tar xvf $CWD/$PRGNAM-staging-$STAGEVERSION.tar.gz
-  cd $TMP/$PRGNAM-staging-$STAGEVERSION/
-  if [ -e $CWD/patches-staging ]; then
-    if [ -e $CWD/patches-staging/series ]; then
-      for PATCH in $(cat $CWD/patches-staging/series); do
-        patch -p1 -i $CWD/patches-staging/$PATCH
-      done
+  tar xvf "$CWD/$PRGNAM-staging-$STAGEVERSION.tar.gz"
+  cd "$TMP/$PRGNAM-staging-$STAGEVERSION/"
+  if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+    if [ -f "$CWD/patches/series" ]; then
+      while IFS= read -r PATCH; do
+        [ "$PATCH" = "" ] && continue
+        patch -p1 -i "$CWD/patches/$PATCH"
+      done < "$CWD/patches/series"
     else
-      for PATCH in $CWD/patches-staging/*.patch; do
-        patch -p1 -i $PATCH
+      for PATCH in "$CWD/patches"/*.patch; do
+        patch -p1 -i "$PATCH"
       done
     fi
   fi
   cd staging
-  ./patchinstall.py --backend=patch --all -d $TMP/$PRGNAM-$SRCVERSION
+  ./patchinstall.py --backend=patch --all -d "$TMP/$PRGNAM-$SRCVERSION"
   cd ..
   cd ..
 fi
 
-cd $TMP/$PRGNAM-$SRCVERSION
+cd "$TMP/$PRGNAM-$SRCVERSION"
 
 # Apply patches
-if [ -e $CWD/patches ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
-    done
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
+      patch -p1 -i "$CWD/patches/$PATCH"
+    done < "$CWD/patches/series"
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD/patches"/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
@@ -129,12 +130,12 @@ CFLAGS="$SLKCFLAGS" \
   CXXFLAGS="$SLKCFLAGS" \
   ./configure \
   --prefix=/usr \
-  --libdir=/usr/lib${LIBDIRSUFFIX} \
+  --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --sysconfdir=/etc \
   --localstatedir=/var \
   --mandir=/usr/man \
   --infodir=/usr/info \
-  --docdir=/usr/doc/$PKGNAM-$VERSION \
+  --docdir=/usr/doc/"$PKGNAM-$VERSION" \
   --with-gnutls=yes \
   --with-opengl \
   --with-x \
@@ -144,58 +145,77 @@ CFLAGS="$SLKCFLAGS" \
   --enable-archs=x86_64,i386 \
   --without-oss \
   --without-capi \
-  --host=$ARCH-slackware-linux \
-  --build=$ARCH-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make
-make DESTDIR=$PKG install
+make DESTDIR="$PKG" install
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Add the font converter programs:
 if [ -e tools/sfnt2fon/sfnt2fon ]; then
-  install -Dm755 tools/sfnt2fon/sfnt2fon $PKG/usr/bin/sfnt2fon
+  install -Dm755 tools/sfnt2fon/sfnt2fon "$PKG/usr/bin/sfnt2fon"
 fi
 
-find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
-find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r ANNOUNCE AUTHORS COPYING.LIB LICENSE* README VERSION "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 # Add a desktop and icon files for wine's desktop files (Thanks to Alien and Simone Giustetti):
-install -Dm644 $CWD/files/*.desktop -t $PKG/usr/share/applications/
-install -Dm644 programs/winecfg/logo.svg ${PKG}/usr/share/icons/hicolor/scalable/apps/wine.svg
-install -Dm644 programs/cmd/wcmd.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
+install -Dm644 "$CWD/files"/*.desktop -t "$PKG/usr/share/applications/"
+install -Dm644 programs/winecfg/logo.svg "$PKG/usr/share/icons/hicolor/scalable/apps/wine.svg"
+install -Dm644 programs/cmd/wcmd.svg -t "$PKG/usr/share/icons/hicolor/scalable/apps/"
 for CMD in iexplore notepad regedit taskmgr winecfg winefile; do
-  install -Dm644 programs/$CMD/$CMD.svg -t ${PKG}/usr/share/icons/hicolor/scalable/apps/
+  install -Dm644 programs/"$CMD/$CMD.svg" -t "$PKG/usr/share/icons/hicolor/scalable/apps/"
 done
-install -Dm644 $CWD/files/*.png -t $PKG/usr/share/pixmaps/
+install -Dm644 "$CWD/files"/*.png -t "$PKG/usr/share/pixmaps/"
 
 # Add a desktop menu for WINE related applications:
-install -Dm644 $CWD/files/wine.menu ${PKG}/etc/xdg/menus/applications-merged/wine.menu
+install -Dm644 "$CWD/files/wine.menu" "$PKG/etc/xdg/menus/applications-merged/wine.menu"
 
 # Font aliasing settings for Win32 applications (Thanks to Arch):
-mkdir -p $PKG/usr/share/fontconfig/conf.{avail,default}
+mkdir -p "$PKG/usr/share/fontconfig"/conf.{avail,default}
 install -m644 "$CWD/files/30-win32-aliases.conf" "$PKG/usr/share/fontconfig/conf.avail"
 ln -s ../conf.avail/30-win32-aliases.conf "$PKG/usr/share/fontconfig/conf.default/30-win32-aliases.conf"
 install -Dm644 "$CWD/files/wine-binfmt.conf" "$PKG/usr/lib${LIBDIRSUFFIX}/binfmt.d/wine.conf"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
