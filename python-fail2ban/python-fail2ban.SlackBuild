@@ -2,6 +2,7 @@
 #
 # Slackware build script for fail2ban
 #
+# Copyright (c) 2024, Matteo Bernardini <ponce@slackbuilds.org>, Pisa, Italy
 # Copyright (c) 2008-2015, Nishant Limbachia, Hoffman Estates, IL, USA
 # <nishant _AT_ mnspace _DOT_ net>
 # Copyright 2015-2026 Corrado Franco (https://corradofranco.it)
@@ -29,26 +30,25 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=fail2ban
 PKGNAM=python-fail2ban
 SRCVERSION=1.1.0
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="CONTRIBUTING* COPYING ChangeLog DEVELOP FILTERS MANIFEST README.md RELEASE THANKS TODO doc/run-rootless.txt files"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
-    esac
+    *) ARCH=$( uname -m ) ;;
+  esac
 fi
 
 # If the variable PRINT_PACKAGE_NAME is set, then this script will report what
@@ -59,75 +59,87 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i686" ]; then
+if [ "$ARCH" = i686"" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
+elif [ "$ARCH" = x86_64"" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.gz || tar xvf $CWD/${SRCVERSION}.tar.gz
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/$SRCVERSION.tar.gz"
+cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 \
+  -o -perm 511 \) -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 640 -o -perm 600 -o -perm 444 \
+  -o -perm 440 -o -perm 400 \) -exec chmod 644 {} \;
 
-CFLAGS="$SLKCFLAGS" python3 setup.py install --root=$PKG
+# fix for the newer openssh
+sed -i 's|_daemon = sshd|_daemon = sshd(?:-session)?|' config/filter.d/sshd.conf
+
+sed -i 's|self.install_dir|"/usr/bin"|' setup.py
+sed -i 's/^before = paths-debian.conf/before = paths-slackware.conf/' config/jail.conf
+
+CFLAGS="$SLKCFLAGS" python3 setup.py install --root="$PKG"
 
 # install and zip man pages
-mkdir -p $PKG/usr/man/{man1,man5}
+mkdir -p "$PKG/usr/man"/{man1,man5}
 install -m 0644 man/fail2ban-client.1 man/fail2ban-regex.1 \
-  man/fail2ban-server.1 man/fail2ban.1 $PKG/usr/man/man1
-install -m 0644 man/jail.conf.5 $PKG/usr/man/man5
-find $PKG/usr/man -type f -exec gzip -9 {} \;
+  man/fail2ban-server.1 man/fail2ban.1 "$PKG/usr/man/man1"
+install -m 0644 man/jail.conf.5 "$PKG/usr/man/man5"
+find "$PKG/usr/man" -type f -exec gzip -9 {} \;
 
 # move config files to .new
-for FILE in $(find $PKG/etc/fail2ban -type f); do
-  mv "$FILE" "${FILE}.new"
+for FILE in "$PKG/etc/fail2ban"/*; do
+  if [ -f "$FILE" ]; then
+    mv "$FILE" "${FILE}.new"
+  fi
 done
 
 # Patch to Slackware version
-sed -i 's/paths-debian.conf/paths-slackware.conf/' $PKG/etc/fail2ban/jail.conf.new
+sed -i 's/paths-debian.conf/paths-slackware.conf/' "$PKG"/etc/fail2ban/jail.conf.new
 
 # install startup script
-install -D -m 0644 $CWD/files/rc.fail2ban $PKG/etc/rc.d/rc.fail2ban.new
-install -D -m 0644 $CWD/files/paths-slackware.conf $PKG/etc/fail2ban/paths-slackware.conf.new
+install -D -m 0644 "$CWD/files/rc.fail2ban" "$PKG/etc/rc.d/rc.fail2ban.new"
+install -D -m 0644 "$CWD/files/paths-slackware.conf" "$PKG/etc/fail2ban/paths-slackware.conf.new"
 
 # remove non-slackware specific stuff
-rm -f $PKG/etc/fail2ban/paths-{debian,fedora,freebsd,osx}.conf.new
+rm -f "$PKG/etc/fail2ban"/paths-{debian,fedora,freebsd,osx}.conf.new
 
 # install logrotate script
-install -Dm644 $CWD/files/fail2ban.logrotate $PKG/etc/logrotate.d/fail2ban.new
+install -Dm644 "$CWD/files/fail2ban.logrotate" "$PKG/etc/logrotate.d/fail2ban.new"
 
 # make directory for socket, pid file & db file
-mkdir -p $PKG/{var/lib,run}/fail2ban
+mkdir -p "$PKG"/{var/lib,run}/fail2ban
 
 # Install bash completion
-install -Dm644 files/bash-completion $PKG/usr/share/bash-completion/completions/fail2ban
+install -D -m 0644 files/bash-completion "$PKG/usr/share/bash-completion/completions/fail2ban"
+( cd "$PKG/usr/share/bash-completion/completions" ; ln -sf fail2ban fail2ban-client )
+( cd "$PKG/usr/share/bash-completion/completions" ; ln -sf fail2ban fail2ban-python )
+( cd "$PKG/usr/share/bash-completion/completions" ; ln -sf fail2ban fail2ban-regex )
+( cd "$PKG/usr/share/bash-completion/completions" ; ln -sf fail2ban fail2ban-server )
 
 # remove share/doc
-rm -rf $PKG/usr/share
+rm -rf "${PKG:?}/usr/share"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/${PKGNAM}.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/${PKGNAM}.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a CONTRIBUTING* COPYING ChangeLog DEVELOP FILTERS MANIFEST README.md RELEASE THANKS TODO doc/run-rootless.txt files "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD${TAG}.txz
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
