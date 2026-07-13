@@ -26,25 +26,24 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=apache-ant
 PKGNAM=apache-ant-bin
 SRCVERSION=1.10.17
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="CONTRI*  KEYS LICENSE NOTICE README WHAT* manual"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -56,23 +55,12 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i686" ]; then
-  SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
-else
-  SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
-fi
-
-rm -rf $PKG
-mkdir -p $TMP $PKG/usr/share/{java,ant}  $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION-bin.tar.xz
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG/usr/share"/{java,ant}  "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION-bin.tar.xz"
+cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
 find . \
@@ -85,50 +73,49 @@ find . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-cp -a bin lib etc $PKG/usr/share/ant
+cp -a bin lib etc "$PKG/usr/share/ant"
 
 # Install init scripts
-install -Dm755 $CWD/files/*sh -t $PKG/etc/profile.d
+install -Dm755 "$CWD/files"/*sh -t "$PKG/etc/profile.d"
 
 # Thanks to SBo
-cd $PKG/usr/share/java
-  for jar in $PKG/usr/share/ant/lib/*.jar ; do
-    ln -s /usr/share/ant/lib/$(basename $jar) $(basename $jar)
-  done
+cd "$PKG/usr/share/java"
+for jar in "$PKG/usr/share/ant/lib"/*.jar ; do
+  ln -s /usr/share/ant/lib/"$(basename "$jar")" "$(basename "$jar")"
+done
 cd -
 
 # Thanks to SBo
-mkdir -p $PKG/usr/bin
-cd $PKG/usr/bin
-  ln -s /usr/share/ant/bin/ant
-  ln -s /usr/share/ant/bin/antRun
-  ln -s /usr/share/ant/bin/antRun.pl
-  ln -s /usr/share/ant/bin/runant.pl
-  ln -s /usr/share/ant/bin/runant.py
+mkdir -p "$PKG/usr/bin"
+cd "$PKG/usr/bin"
+ln -s /usr/share/ant/bin/ant .
+ln -s /usr/share/ant/bin/antRun .
+ln -s /usr/share/ant/bin/antRun.pl .
+ln -s /usr/share/ant/bin/runant.pl .
+ln -s /usr/share/ant/bin/runant.py .
 cd -
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a CONTRI* KEYS LICENSE NOTICE README WHAT* manual "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
