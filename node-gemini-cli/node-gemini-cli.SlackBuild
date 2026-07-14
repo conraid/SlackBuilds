@@ -34,7 +34,7 @@ PRGNAM=gemini-cli
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=0.50.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -93,22 +93,28 @@ find . \
 
 mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
 
-DESTDIR=$PKG npm install --user root --location=global --prefix "$PKG"/usr "$CWD/$PRGNAM-$VERSION".tgz
+DESTDIR=$PKG npm install --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX"/node_modules/root
+rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir "$PKG"/usr/etc || true
+rmdir "$PKG/usr/etc" || true
 
 # Remove unneeded files.
-find "$PKG"/usr \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
+find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
-# Remove occurrences of $PKG
-find "$PKG" -name "package.json" \
+# Remove occurrences of $PKG from package.json
+find "$PKG" -type f -print0 -name "package.json" \
   -exec sed -e "s|$TMP/$PRGNAM-build||" \
   -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
   -e "s|$CWD||g" \
+  -i '{}' \;
+
+# Remove occurrences of $PKG from Makefile and config.gypi
+find "$PKG" \( -name "Makefile" -o -name "config.gypi" \) \
+  -exec sed -e "s|$TMP/$PRGNAM-build||" \
+  -e "s|$PKG||g" \
   -i '{}' \;
 
 # Remove prebuilds not matching our platform
@@ -142,17 +148,17 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
 done || true
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 # Fix permissions
-chmod 755 "$PKG"/usr/lib64/node_modules/@google/gemini-cli/node_modules/@github/keytar/{prebuilds/linux-x64/keytar.node,build/Release/keytar.node}
+chmod 755 "$PKG/usr/lib64/node_modules/"@google/gemini-cli/node_modules/@github/keytar/{prebuilds/linux-x64/keytar.node,build/Release/keytar.node}
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
