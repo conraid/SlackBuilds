@@ -33,7 +33,7 @@ PRGNAM=xdotool
 PKGNAM=${PRGNAM,,}
 SRCVERSION=4.20260303.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -55,10 +55,10 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = i686"" ]; then
+if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
-elif [ "$ARCH" = x86_64"" ]; then
+elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
@@ -95,8 +95,8 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-make WARNFLAGS="$SLKCFLAGS" WITHOUT_RPATH_FIX=1 PREFIX=/usr"" INSTALLLIB=/usr/lib"$LIBDIRSUFFIX"
-make DESTDIR="$PKG" PREFIX=/usr"" INSTALLLIB=/usr/lib"$LIBDIRSUFFIX" install
+make WARNFLAGS="$SLKCFLAGS" WITHOUT_RPATH_FIX=1 PREFIX="/usr" INSTALLLIB=/usr/lib"$LIBDIRSUFFIX"
+make DESTDIR="$PKG" PREFIX="/usr" INSTALLLIB=/usr/lib"$LIBDIRSUFFIX" install
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
