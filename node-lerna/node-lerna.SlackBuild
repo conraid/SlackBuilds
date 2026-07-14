@@ -34,7 +34,7 @@ PRGNAM=lerna
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=9.0.7
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -62,7 +62,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 
 mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
-DESTDIR=$PKG npm install --user root --location=global --prefix "$PKG"/usr "$CWD/$PRGNAM-$VERSION".tgz
+DESTDIR=$PKG npm install --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
 # Fix permissions
 find "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PRGNAM" -type f -name "*.node" -exec chmod 755 {} +
@@ -92,10 +92,10 @@ find "${PKG}/usr" -type d -exec chmod 755 {} +
 chown -R root:root "$PKG"
 
 # Remove empty dir
-rmdir "$PKG"/usr/etc || true
+rmdir "$PKG/usr/etc" || true
 
 # Remove unneeded files.
-find "$PKG"/usr \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
+find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
 # Remove occurrences of $PKG
 find "$PKG" -name "package.json" \
@@ -105,15 +105,16 @@ find "$PKG" -name "package.json" \
   -i '{}' \;
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX"/node_modules/root/
+rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root/"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
