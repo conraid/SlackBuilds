@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=argbash
 VERSION=2.11.0
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-5}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -54,7 +54,7 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = x86_64"" ]; then
+if [ "$ARCH" = "x86_64" ]; then
   LIBDIRSUFFIX="64"
 else
   LIBDIRSUFFIX=""
@@ -74,7 +74,7 @@ sed -i -e "s|/lib|/lib${LIBDIRSUFFIX}|g" \
   -e 's|share/man|man|g' \
   resources/Makefile
 
-make ROOT="$PKG" PREFIX=/usr"" install -C resources
+make ROOT="$PKG" PREFIX="/usr" install -C resources
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
