@@ -33,7 +33,7 @@ PRGNAM=SDL2
 PKGNAM=SDL2-static
 SRCVERSION=2.32.10 # This is the current version
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -55,10 +55,10 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = i686"" ]; then
+if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
-elif [ "$ARCH" = x86_64"" ]; then
+elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
@@ -103,9 +103,13 @@ mkdir cmake-build
 cd cmake-build
 cmake \
   -DCMAKE_C_FLAGS="$SLKCFLAGS" \
-  -DCMAKE_CXX_FLAGS="$SLKCFLAGS" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DCMAKE_INSTALL_LIBDIR="lib$LIBDIRSUFFIX" \
+  -DSDL_STATIC="ON" \
+  -DSDL_JACK="OFF" \
+  -DSDL_JACK_SHARED="OFF" \
   ..
+
 make
 install -Dm644 ./*.a -t "$PKG/usr/lib$LIBDIRSUFFIX/"
 cd ..
