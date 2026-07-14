@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=node-sass
 VERSION=9.0.0
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-7}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -61,7 +61,7 @@ mkdir -p "$TMP" "$PKG" "$OUTPUT"
 
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz || tar xvf "$CWD/v$VERSION".tar.gz
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz" || tar xvf "$CWD/v$VERSION.tar.gz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -72,12 +72,24 @@ find -L . \
   -exec chmod 644 {} \;
 
 mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
+DESTDIR=$PKG npm install --location=global --no-bin-links "$(npm pack | tail -1)"
 
-mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
-DESTDIR=$PKG npm install --user root --location=global --no-bin-links "$(npm pack | tail -1)"
+# Remove $PKG from Makefile and *.gypi
+find "$PKG" \( -name "Makefile" -o -name "*.gypi" \) \
+  -exec sed -e "s|$TMP/$PKGNAM-build||" \
+  -e "s|$PKG||g" \
+  -i '{}' \;
+
+# Remove $PKG from __pycache__ and *.pyc
+find "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PKGNAM/node_modules/node-gyp/" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
+find "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PKGNAM/node_modules/node-gyp/" -name "*.pyc" -delete
+
+python3 -m compileall \
+  -s "$PKG" -p "" \
+  "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PKGNAM/node_modules/node-gyp"
 
 if ! [ -e "$PKG/usr/bin/$PKGNAM" ]; then
-  mkdir -p "$PKG"/usr/bin
+  mkdir -p "$PKG/usr/bin"
   ln -s /usr/lib"$LIBDIRSUFFIX/node_modules/$PKGNAM/bin/$PKGNAM" "$PKG/usr/bin/$PKGNAM"
 fi
 
@@ -98,13 +110,13 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
 done || true
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX"/node_modules/root
+rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir "$PKG"/usr/etc || true
+rmdir "$PKG/usr/etc" || true
 
 # Remove unneeded files.
-find "$PKG"/usr \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
+find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
 # Remove occurrences of $PKG
 find "$PKG" -name "package.json" \
@@ -114,12 +126,13 @@ find "$PKG" -name "package.json" \
   -i '{}' \;
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
