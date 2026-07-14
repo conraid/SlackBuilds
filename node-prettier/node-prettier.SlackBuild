@@ -34,7 +34,7 @@ PRGNAM=prettier
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=3.9.5
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -92,7 +92,7 @@ find . \
 
 mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
 
-DESTDIR=$PKG npm install --user root --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
+DESTDIR=$PKG npm install --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
 # Remove root node_modules
 rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
@@ -104,7 +104,7 @@ rmdir "$PKG/usr/etc" || true
 find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 
 # Remove occurrences of $PKG
-find "$PKG" -name package.json"" \
+find "$PKG" -name "package.json" \
   -exec sed -e "s|$TMP/$PRGNAM-build||" \
   -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
   -e "s|$CWD||g" \
@@ -112,11 +112,11 @@ find "$PKG" -name package.json"" \
 
 # Remove prebuilds not matching our platform
 if [ -d "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" ]; then
-  find "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" -type d -name prebuilds"" | while read -r PREPATH; do
+  find "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" -type d -name "prebuilds" | while read -r PREPATH; do
     for DIR in "$PREPATH"/*/; do
       [ -d "$DIR" ] || continue
       DIR_NAME=$(basename "$DIR")
-      if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *-musl""* ]]; then
+      if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *"-musl"* ]]; then
         echo "  Removing unused platform: $DIR_NAME"
         rm -rf "$DIR"
       fi
@@ -127,7 +127,7 @@ fi
 # Find all ELF binaries and remove insecure references to /tmp
 find "$PKG" -type f | while read -r file; do
   if file "$file" | grep -E -q ELF."*(executable|shared object)"; then
-    if patchelf --print-rpath "$file" 2>/dev/null | grep -q /tmp""; then
+    if patchelf --print-rpath "$file" 2>/dev/null | grep -q "/tmp"; then
       patchelf --remove-rpath "$file"
     fi
   fi
