@@ -93,6 +93,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
+make -C src clean
 CFLAGS="$SLKCFLAGS" \
   CXXFLAGS="$SLKCFLAGS" \
   make -C src prefix=/usr
