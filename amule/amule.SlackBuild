@@ -34,7 +34,7 @@ PRGNAM=amule
 PKGNAM=${PRGNAM,,}
 SRCVERSION=3.0.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-7}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -56,10 +56,10 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = i686"" ]; then
+if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
-elif [ "$ARCH" = x86_64"" ]; then
+elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 else
@@ -130,7 +130,7 @@ rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 find "$PKG" -type f -exec file {} + | grep -E ELF"|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q shared" object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q archive""; then
+  elif file "$binary" | grep -q "archive"; then
     strip -g "$binary" 2>/dev/null || true
   else
     strip --strip-all "$binary" 2>/dev/null || true
