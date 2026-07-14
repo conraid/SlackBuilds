@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=aws-cli
 PKGNAM=python-aws-cli2
-SRCVERSION=2.35.21
+SRCVERSION=2.35.22
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -78,7 +78,7 @@ find "$PKG/opt/aws-cli2/venv/bin" -type f -exec sed -i s"|$PKG||g" {} +
 if [ -f "$PKG/opt/aws-cli2/venv/pyvenv.cfg" ]; then
   sed -i "s|$PKG||g" "$PKG/opt/aws-cli2/venv/pyvenv.cfg"
 fi
-find -H "$PKG/opt/aws-cli2" -follow -name __pycache__"" -type d -exec rm -rf {} + 2>/dev/null || true
+find -H "$PKG/opt/aws-cli2" -follow -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 find -H "$PKG/opt/aws-cli2" -follow -name "*.pyc" -type f -delete 2>/dev/null || true
 
 mkdir -p "$PKG/usr/bin"
