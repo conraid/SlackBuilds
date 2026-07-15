@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=libyuv
 PKGNAM="${PRGNAM,,}"
-SRCVERSION=5d03bf9bab5693ccf692f18b538d8d9c00387c73
+SRCVERSION=afff0cf68bdd2d713c81040a4bd1b7c7fe69e39c
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -62,6 +62,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -73,7 +76,7 @@ cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 mkdir -p "$PRGNAM-$SRCVERSION"
 cd "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
 
 chown -R root:root .
 find -L . \
@@ -83,20 +86,22 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  if [ -e "$CWD"/patches/series ]; then
-    for PATCH in "$(cat "$CWD"/patches/series)"; do
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
-    done
+    done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
+# shellcheck disable=SC2016
 sed -i \
-  -e 's|yuvconvert ${JPEG_LIBRARY}|${ly_lib_shared} ${JPEG_LIBRARY}|' \
+  -e 's|yuvconvert \${JPEG_LIBRARY}|${ly_lib_shared} ${JPEG_LIBRARY}|' \
   -e "/TARGETS/s/DESTINATION lib/DESTINATION lib${LIBDIRSUFFIX}/g" \
   CMakeLists.txt
 
@@ -105,8 +110,8 @@ cd build
 cmake -Wno-dev \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr \
+  -DCMAKE_BUILD_TYPE="Release" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
   ..
 
 make
@@ -120,14 +125,19 @@ rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 rm -f "$PKG/{,usr/}lib$LIBDIRSUFFIX"/*.a
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 # Compress manual pages, fix symlinks, and remove empty directories
@@ -136,7 +146,7 @@ if [ -d "$PKG/usr/man" ]; then
   while read -r i; do
     TARGET=$(readlink "$i")
     case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#$PKG}" ;;
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
@@ -145,10 +155,11 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -r AUTHORS README* PATENTS LICENSE OWNER "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
