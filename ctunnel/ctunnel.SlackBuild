@@ -2,7 +2,7 @@
 #
 # Slackware build script for ctunnel
 #
-# Copyright 2011-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2011-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,11 +23,12 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 #
-set -eu
+set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=ctunnel
 VERSION=0.8
@@ -37,13 +38,11 @@ TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS COPYING ChangeLog INSTALL README"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -61,17 +60,20 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz
-cd $PKGNAM
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM"
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
+cd "$PKGNAM"
 
 chown -R root:root .
 find -L . \
@@ -81,36 +83,41 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e $CWD/patches ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
-    done
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
+      patch -p1 -i "$CWD/patches/$PATCH"
+    done < "$CWD/patches/series"
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD/patches"/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-# Remove debug option
-sed -i '/^CFLAGS/s/-g//' src/Makefile
+# Remove debug option and use our own CFLAGS
+sed -i "/^CFLAGS/s/-g/${SLKCFLAGS}/" src/Makefile
 
 # Use ssl 1.0
 sed -i "s|-lcrypto|-lcrypto -L/usr/lib${LIBDIRSUFFIX}/openssl-1.0|" src/Makefile
 
 make OPTS="-I/usr/include/openssl-1.0 -fcommon"
-install -Dsm755 src/ctunnel $PKG/usr/bin/ctunnel
-install -Dm644 ctunnel.1 $PKG/usr/man/man1/ctunnel.1
-gzip -9 $PKG/usr/man/man1/ctunnel.1
+install -Dsm755 src/ctunnel "$PKG/usr/bin/ctunnel"
+install -Dm644 ctunnel.1 "$PKG/usr/man/man1/ctunnel.1"
+gzip -9 "$PKG/usr/man/man1/ctunnel.1"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a AUTHORS COPYING ChangeLog README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
+fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
 
