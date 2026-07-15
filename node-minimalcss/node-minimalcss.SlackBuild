@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PRGNAM=minimalcss
 PKGNAM=node-minimalcss
 VERSION=0.11.3
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -55,7 +55,11 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-[ "$ARCH" = "x86_64" ] && LIBDIRSUFFIX="64" || LIBDIRSUFFIX=""
+if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "aarch64" ]; then
+  LIBDIRSUFFIX="64"
+else
+  LIBDIRSUFFIX=""
+fi
 
 rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
@@ -90,6 +94,22 @@ find "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PRGNAM" -type f -name "*.node" -ex
 
 # Fix permissions .so file
 find "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/$PRGNAM" -type f -name "*.so" -exec chmod 755 {} +
+
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
