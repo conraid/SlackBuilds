@@ -25,7 +25,8 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=collectd
 VERSION=5.12.0
@@ -35,10 +36,9 @@ TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS COPYING ChangeLog NEWS README TODO"
 EXAMPLES="contrib/iptables contrib/SpamAssassin contrib/php-collection contrib/[a-z]*"
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -60,17 +60,20 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.bz2
-cd $PKGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION"
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.bz2"
+cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find . \
@@ -85,12 +88,12 @@ sed -i 's|@prefix@/var|/var|g' src/collectd.conf.*
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -107,7 +110,7 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   LIBS="-lpthread" \
   ./configure \
   --prefix=/usr \
-  --libdir=/usr/lib${LIBDIRSUFFIX} \
+  --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --sysconfdir=/etc/collectd \
   --localstatedir=/var \
   --mandir=/usr/man \
@@ -117,49 +120,50 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --enable-dbi \
   --disable-werror \
   --with-perl-bindings="INSTALLDIRS=vendor INSTALLVENDORMAN3DIR=/usr/man/man3" \
-  --host=$ARCH-slackware-linux \
-  --build=$ARCH-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make -j1
-make DESTDIR=$PKG install-strip
+make DESTDIR="$PKG" install-strip
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
 # Remove perllocal.pod
-find $PKG -name perllocal.pod | xargs -r rm -f
-rm -rf $PKG/usr/lib/perl5/5.*
+find "$PKG" -type f \( -name "perllocal.pod" -o -name ".packlist" -o -name "*.bs" \) -print0 | xargs -0 rm -f
+rm -rf "$PKG/usr/lib/perl5"/5.*
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
-
-# Add a sample directory:
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION/examples
-cp -r $EXAMPLES $PKG/usr/doc/$PKGNAM-$VERSION/examples || true
-
-# Fix permissions in doc dir
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION/examples"
+cp -r AUTHORS COPYING ChangeLog NEWS README TODO contrib "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 
 # Add or move config files
-install -Dpm644 $CWD/rc.collectd $PKG/etc/rc.d/rc.collectd.new
-mkdir -p $PKG/etc/collectd
-cat contrib/collection.conf | sed 's|/opt/collectd/|/usr/|g;s|/usr/var/|/var/|' > $PKG/etc/collectd/collection.conf.new
-mv $PKG/etc/collectd/collectd.conf  $PKG/etc/collectd/collectd.conf.new
+install -Dpm644 "$CWD/rc.collectd" "$PKG/etc/rc.d/rc.collectd.new"
+mkdir -p "$PKG/etc/collectd"
+cat contrib/collection.conf | sed 's|/opt/collectd/|/usr/|g;s|/usr/var/|/var/|' > "$PKG/etc/collectd/collection.conf.new"
+mv "$PKG/etc/collectd/collectd.conf"  "$PKG/etc/collectd/collectd.conf.new"
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
