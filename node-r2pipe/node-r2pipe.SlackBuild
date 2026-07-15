@@ -34,7 +34,7 @@ PRGNAM=r2pipe
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=2.8.6
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,9 +42,9 @@ OUTPUT=${OUTPUT:-/tmp}
 
 if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -56,7 +56,11 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-[ "$ARCH" = "x86_64" ] && LIBDIRSUFFIX="64" || LIBDIRSUFFIX=""
+if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "aarch64" ]; then
+  LIBDIRSUFFIX="64"
+else
+  LIBDIRSUFFIX=""
+fi
 
 rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
@@ -77,9 +81,9 @@ find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
 # Remove occurrences of $PKG
 find "$PKG" -name "package.json" \
   -exec sed -e "s|$TMP/$PRGNAM-build||" \
-            -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
-            -e "s|$CWD||g" \
-            -i '{}' \;
+  -e "s|$TMP/$PRGNAM-$VERSION|/usr/lib${LIBDIRSUFFIX}/node_modules/${PRGNAM}|" \
+  -e "s|$CWD||g" \
+  -i '{}' \;
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 #cp -a LICENSE *.md $PKG/usr/doc/$PKGNAM-$VERSION || true
