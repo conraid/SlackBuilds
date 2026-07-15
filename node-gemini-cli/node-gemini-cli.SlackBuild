@@ -34,7 +34,7 @@ PRGNAM=gemini-cli
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=0.50.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -71,7 +71,7 @@ case "$ARCH" in
     ;;
   aarch64)
     NODE_PLAT="linux-arm64"
-    LIBDIRSUFFIX=""
+    LIBDIRSUFFIX="64"
     ;;
   *)
     echo "$ARCH is not supported"
