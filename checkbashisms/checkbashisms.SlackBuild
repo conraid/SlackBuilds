@@ -52,7 +52,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf work
-tar xvf "$CWD/${PRGNAM}_$VERSION".tar.xz
+tar xvf "$CWD/${PRGNAM}_$VERSION.tar.xz"
 cd work
 
 chown -R root:root .
@@ -67,29 +67,30 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-install -Dm755 scripts/"$PKGNAM".pl "$PKG/usr/bin/$PKGNAM"
+install -Dm755 scripts/"$PKGNAM.pl" "$PKG/usr/bin/$PKGNAM"
 
-install -Dm644 scripts/"$PKGNAM".1 "$PKG/usr/man/man1/$PKGNAM".1
-gzip -9 "$PKG/usr/man/man1/$PKGNAM".1
+install -Dm644 scripts/"$PKGNAM.1" "$PKG/usr/man/man1/$PKGNAM.1"
+gzip -9 "$PKG/usr/man/man1/$PKGNAM.1"
 
 # Install bash completion
-install -Dm644 scripts/"$PKGNAM".bash_completion "$PKG/usr/share/bash-completion/completions/$PKGNAM"
+install -Dm644 scripts/"$PKGNAM.bash_completion" "$PKG/usr/share/bash-completion/completions/$PKGNAM"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp COPYING "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
-/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG".txz
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
