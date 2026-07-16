@@ -30,13 +30,11 @@ cd "$CWD" || exit
 
 PKGNAM=collectd
 VERSION=5.12.0
-BUILD=${BUILD:-55}
+BUILD=${BUILD:-56}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
-
-EXAMPLES="contrib/iptables contrib/SpamAssassin contrib/php-collection contrib/[a-z]*"
 
 if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
