@@ -2,7 +2,7 @@
 #
 # Slackware build script for hunspell-it
 #
-# Copyright 2018-2020 Corrado Franco (https://corradofranco.it)
+# Copyright 2018-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -23,29 +23,28 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
-set -eu
+set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=italiano
 PKGNAM=hunspell-it
 SRCVERSION=2_4_2007_09_01
 VERSION=2.4
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="*.txt *AUTHORS *COPYING *ChangeLog *README*"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -57,55 +56,49 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i586" ]; then
-  SLKCFLAGS="-O2 -march=i586 -mtune=i686"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "i686" ]; then
-  SLKCFLAGS="-O2 -march=i686 -mtune=i686"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
-else
-  SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
-fi
-
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$SRCVERSION
-mkdir -p $PKGNAM-$SRCVERSION
-cd $PKGNAM-$SRCVERSION
-unzip $CWD/${PRGNAM}_${SRCVERSION}.zip
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$SRCVERSION"
+mkdir -p "$PKGNAM-$SRCVERSION"
+cd "$PKGNAM-$SRCVERSION"
+unzip "$CWD/${PRGNAM}_$SRCVERSION.zip"
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a+X-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
-install -Dm644 it_IT.dic ${PKG}/usr/share/hunspell/it_IT.dic
-install -Dm644 it_IT.aff ${PKG}/usr/share/hunspell/it_IT.aff
+install -Dm644 it_IT.dic "$PKG/usr/share/hunspell/it_IT.dic"
+install -Dm644 it_IT.aff "$PKG/usr/share/hunspell/it_IT.aff"
 
-cd $PKG/usr/share/hunspell/
-  it_IT_alias="it_CH"
-  for lang in $it_IT_alias; do
-    ln -s it_IT.aff $lang.aff
-    ln -s it_IT.dic $lang.dic
-  done
-cd -
-
-install -d $PKG/usr/share/myspell/dicts
-cd $PKG/usr/share/myspell/dicts
-for file in $PKG/usr/share/hunspell/*; do
-  ln -sv /usr/share/hunspell/$(basename $file) .
+cd "$PKG/usr/share/hunspell/"
+it_IT_alias="it_CH"
+for lang in "${it_IT_alias[@]}"; do
+  ln -s it_IT.aff "$lang.aff"
+  ln -s it_IT.dic "$lang.dic"
 done
 cd -
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+install -d "$PKG/usr/share/myspell/dicts"
+cd "$PKG/usr/share/myspell/dicts"
+for file in "$PKG/usr/share/hunspell"/*; do
+  ln -sv /usr/share/hunspell/"$(basename "$file")" .
+done
+cd -
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a it_IT_AUTHORS it_IT_COPYING it_IT_ChangeLog it_IT_README* it_IT_*.txt "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
+fi
+
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
