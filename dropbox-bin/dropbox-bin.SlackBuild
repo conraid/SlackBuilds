@@ -26,18 +26,19 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=dropbox
-PKGNAM="${PRGNAM,,}"-bin
+PKGNAM="${PRGNAM,,}-bin"
 VERSION=258.4.3749
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -54,18 +55,17 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if [ "$ARCH" = "x86_64" ]; then
-  LIBDIRSUFFIX="64"
   ARCHTAR="x86_64"
 else
   echo "This platform is not supported"
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
 rm -rf .dropbox-dist
-tar xvf $CWD/$PRGNAM-lnx.$ARCHTAR-$VERSION.tar.gz
+tar xvf "$CWD/$PRGNAM-lnx.$ARCHTAR-$VERSION.tar.gz"
 cd .dropbox-dist
 
 chown -R root:root .
@@ -75,27 +75,28 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \+
 
-mkdir -p $PKG/usr/share/dropbox $PKG/usr/bin
+mkdir -p "$PKG/usr/share/dropbox" "$PKG/usr/bin"
 
-cp -R . $PKG/usr/share/dropbox
+cp -R . "$PKG/usr/share/dropbox"
 
-ln -s /usr/share/dropbox/dropboxd $PKG/usr/bin/dropboxd
+ln -s /usr/share/dropbox/dropboxd "$PKG/usr/bin/dropboxd"
 
-install -Dm644 $CWD/files/dropbox.desktop $PKG/usr/share/applications/dropbox.desktop
-install -Dm644 $CWD/files/dropbox.png $PKG/usr/share/pixmaps/dropbox.png
+install -Dm644 "$CWD/files/dropbox.desktop" "$PKG/usr/share/applications/dropbox.desktop"
+install -Dm644 "$CWD/files/dropbox.png" "$PKG/usr/share/pixmaps/dropbox.png"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-install -D -m 644 $CWD/files/dropbox.desktop $PKG/usr/share/applications/dropbox.desktop
-install -D -m 644 $CWD/files/dropbox.png $PKG/usr/share/pixmaps/dropbox.png
+install -D -m 644 "$CWD/files/dropbox.desktop" "$PKG/usr/share/applications/dropbox.desktop"
+install -D -m 644 "$CWD/files/dropbox.png" "$PKG/usr/share/pixmaps/dropbox.png"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
