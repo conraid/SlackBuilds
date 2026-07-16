@@ -26,19 +26,20 @@
 # Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=filen-cli
 PKGNAM=filen-cli-bin
 SRCVERSION=0.0.36
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -59,22 +60,23 @@ if ! [ "$ARCH" = "x86_64" ]; then
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $PKG $OUTPUT
-cd $PKG
+rm -rf "$PKG"
+mkdir -p "$PKG" "$OUTPUT"
+cd "$PKG"
 
 # Install binary
-install -Dsm755 $CWD/filen-cli-v$VERSION-linux-x64  $PKG/usr/bin/$PRGNAM
+install -Dsm755 "$CWD/filen-cli-v$VERSION-linux-x64"  "$PKG/usr/bin/$PRGNAM"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/files/LICENSE > $PKG/usr/doc/$PKGNAM-$VERSION/LICENSE
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/files/LICENSE" > "$PKG/usr/doc/$PKGNAM-$VERSION/LICENSE"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
