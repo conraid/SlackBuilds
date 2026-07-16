@@ -27,19 +27,20 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=vstudio
 PKGNAM=valentina-studio-bin
-VERSION=17.5.1
-MAJVER=$(echo $VERSION | cut -d. -f1)
+VERSION=17.5.2
+MAJVER=$(echo "$VERSION" | cut -d. -f1)
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -62,18 +63,18 @@ else
   exit 1
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$VERSION
-mkdir -p $PRGNAM-$VERSION
-cd $PRGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$VERSION"
+mkdir -p "$PRGNAM-$VERSION"
+cd "$PRGNAM-$VERSION"
 
-ar x $CWD/${PRGNAM}_${ARCHDEB}_${MAJVER}_lin.deb
+ar x "$CWD/${PRGNAM}_${ARCHDEB}_${MAJVER}_lin.deb"
 
-tar xvf data.tar.xz -C $PKG
+tar xvf data.tar.xz -C "$PKG"
 
-cd $PKG
+cd "$PKG"
 
 chown -R root:root .
 find . \
@@ -82,19 +83,19 @@ find . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \+
 
-mkdir -p $PKG/usr/share/$PRGNAM $PKG/usr/bin
-mv $PKG/opt/VStudio/* $PKG/usr/share/$PRGNAM
-ln -s /usr/share/$PRGNAM/$PRGNAM $PKG/usr/bin/$PRGNAM
-rm -rf $PKG/opt
+mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
+mv "$PKG/opt/VStudio"/* "$PKG/usr/share/$PRGNAM"
+ln -s /usr/share/"$PRGNAM/$PRGNAM" "$PKG/usr/bin/$PRGNAM"
+rm -rf "$PKG/opt"
 
 sed -i -e "s|/opt/VStudio|/usr/share/$PRGNAM|" \
-  $PKG/usr/share/$PRGNAM/qt.conf \
-  $PKG/usr/share/applications/$PRGNAM.desktop
+  "$PKG/usr/share/$PRGNAM/qt.conf" \
+  "$PKG/usr/share/applications/$PRGNAM.desktop"
 
-sed -i '/^Encoding/d' $PKG/usr/share/applications/$PRGNAM.desktop
+sed -i '/^Encoding/d' "$PKG/usr/share/applications/$PRGNAM".desktop
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -105,23 +106,24 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
 done
 
 # Force aggressive stripping on stubborn VStudio embedded python libraries
-strip --strip-all $PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.13.so.1.0
-strip --strip-all $PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.so
+strip --strip-all "$PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.13.so.1.0"
+strip --strip-all "$PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.so"
 
 # Fix permissions for all shared objects (.so)
-find $PKG -type f -name "*.so*" | while read -r library; do
+find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
