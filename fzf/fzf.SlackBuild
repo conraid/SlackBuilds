@@ -34,7 +34,7 @@ PRGNAM=fzf
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.74.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -62,6 +62,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -71,7 +74,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.gz || tar xvf "$CWD/v$SRCVERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/v$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -90,7 +93,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -107,7 +110,7 @@ export GOFLAGS="$MOD_STRATEGY -buildmode=pie -trimpath -modcacherw"
 
 LIB_LDFLAGS="-linkmode=external -s -w"
 
-mkdir -p "$PKG"/usr/bin
+mkdir -p "$PKG/usr/bin"
 FZF_VERSION="$VERSION" \
   FZF_REVISION="$BUILD" \
   make LDFLAGS="$LIB_LDFLAGS"
@@ -117,41 +120,46 @@ FZF_VERSION="$VERSION" \
   make bin/fzf LDFLAGS="$LIB_LDFLAGS"
 
 # Install binaries
-install -Dm755 bin/fzf-tmux "$PKG"/usr/bin/
-install -Dm755 target/fzf-linux_* "$PKG"/usr/bin/fzf
+install -Dm755 bin/fzf-tmux "$PKG/usr/bin/"
+install -Dm755 target/fzf-linux_* "$PKG/usr/bin/fzf"
 
 # Install man pages
-install -Dm644 man/man1/fzf.1 "$PKG"/usr/man/man1/fzf.1
-install -Dm644 man/man1/fzf-tmux.1 "$PKG"/usr/man/man1/fzf-tmux.1
+install -Dm644 man/man1/fzf.1 "$PKG/usr/man/man1/fzf.1"
+install -Dm644 man/man1/fzf-tmux.1 "$PKG/usr/man/man1/fzf-tmux.1"
 
 # Install shell files
-install -Dm644 shell/*.bash shell/*.zsh -t "$PKG"/usr/share/fzf
-install -Dm755 bin/fzf-preview.sh "$PKG"/usr/share/fzf/fzf-preview.sh
+install -Dm644 shell/*.bash shell/*.zsh -t "$PKG/usr/share/fzf"
+install -Dm755 bin/fzf-preview.sh "$PKG/usr/share/fzf/fzf-preview.sh"
 
 # Install shell completions
-install -Dm644 shell/completion.bash "$PKG"/usr/share/bash-completion/completions/fzf
-install -Dm644 shell/completion.zsh "$PKG"/usr/share/zsh/site-functions/_fzf
+install -Dm644 shell/completion.bash "$PKG/usr/share/bash-completion/completions/fzf"
+install -Dm644 shell/completion.zsh "$PKG/usr/share/zsh/site-functions/_fzf"
 
 # Install vim files
-install -Dm644 doc/fzf.txt "$PKG"/usr/share/vim/vimfiles/doc/fzf.txt
-install -Dm644 plugin/fzf.vim "$PKG"/usr/share/vim/vimfiles/plugin/fzf.vim
+install -Dm644 doc/fzf.txt "$PKG/usr/share/vim/vimfiles/doc/fzf.txt"
+install -Dm644 plugin/fzf.vim "$PKG/usr/share/vim/vimfiles/plugin/fzf.vim"
 
 # Install neovim files
-install -Dm644 doc/fzf.txt "$PKG"/usr/share/nvim/runtime/doc/fzf.txt
-install -Dm644 plugin/fzf.vim "$PKG"/usr/share/nvim/runtime/plugin/fzf.vim
+install -Dm644 doc/fzf.txt "$PKG/usr/share/nvim/runtime/doc/fzf.txt"
+install -Dm644 plugin/fzf.vim "$PKG/usr/share/nvim/runtime/plugin/fzf.vim"
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 # Compress manual pages, fix symlinks, and remove empty directories
@@ -160,7 +168,7 @@ if [ -d "$PKG/usr/man" ]; then
   while read -r i; do
     TARGET=$(readlink "$i")
     case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#$PKG}" ;;
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
@@ -168,13 +176,14 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -a README LICENSE COPYING ChangeLog *.md ChangeLog "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cp -a README LICENSE COPYING ChangeLog ./*.md ChangeLog "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
