@@ -33,8 +33,8 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=nginx
-VERSION=1.31.2
-BUILD=${BUILD:-2}
+VERSION=1.31.3
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -62,6 +62,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -71,7 +74,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -89,7 +92,7 @@ sed -i '/-Werror/d' auto/cc/gcc
 sed -i -e '/root[ ]*html/s|html;|/var/www/&|' \
   -e '$s|.*|    include /etc/nginx/conf.d/\*.conf;\n&|' \
   -e 's|^events.*|include /etc/nginx/modules/\*.conf;\n\n&|' \
-  conf/"$PKGNAM".conf
+  conf/"$PKGNAM.conf"
 
 ./configure \
   --with-cc-opt="$SLKCFLAGS" \
@@ -98,7 +101,7 @@ sed -i -e '/root[ ]*html/s|html;|/var/www/&|' \
   --conf-path=/etc/nginx/nginx.conf \
   --pid-path=/var/run/nginx.pid \
   --lock-path=/var/lock/subsys \
-  --modules-path=/usr/lib"$LIBDIRSUFFIX"/nginx/modules \
+  --modules-path=/usr/lib"$LIBDIRSUFFIX/nginx/modules" \
   --user=nobody \
   --group=nogroup \
   --error-log-path=/var/log/nginx/error.log \
@@ -168,12 +171,12 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   esac
 done || true
 
-mkdir -p "$PKG"/usr/man/man8
-install -m 0644 objs/"$PKGNAM".8 "$PKG"/usr/man/man8
-find "$PKG"/usr/man -type f -exec gzip -9 {} \;
+mkdir -p "$PKG/usr/man/man8"
+install -m 0644 objs/"$PKGNAM.8" "$PKG/usr/man/man8"
+find "$PKG/usr/man" -type f -exec gzip -9 {} \;
 
 # Remove perllocal.pod and other special files
-find "$PKG" -name perllocal.pod -o -name ".packlist" -o -name "*.bs" | xargs rm -f || true
+find "$PKG" -type f \( -name "perllocal.pod" -o -name ".packlist" -o -name "*.bs" \) -print0 | xargs -0 rm -f
 
 find "$PKG" -perm 444 -exec chmod 0644 {} \;
 find "$PKG" -perm 555 -exec chmod 0755 {} \;
@@ -184,22 +187,22 @@ chmod 0700 "$PKG/var/lib/$PKGNAM"
 chown nobody "$PKG/var/lib/$PKGNAM"
 
 # Move html directory
-mkdir -p "$PKG"/var/www
-mv "$PKG"/usr/html "$PKG"/var/www
+mkdir -p "$PKG/var/www"
+mv "$PKG/usr/html" "$PKG/var/www"
 
 # Add an init script
-mkdir -p "$PKG"/etc/rc.d
-cat "$CWD"/files/rc.nginx > "$PKG"/etc/rc.d/rc.nginx.new
+mkdir -p "$PKG/etc/rc.d"
+cat "$CWD/files/rc.nginx" > "$PKG/etc/rc.d/rc.nginx.new"
 
-mkdir -p "$PKG"/etc/logrotate.d
-cat "$CWD"/files/nginx.logrotate > "$PKG"/etc/logrotate.d/nginx.new
+mkdir -p "$PKG/etc/logrotate.d"
+cat "$CWD/files/nginx.logrotate" > "$PKG/etc/logrotate.d/nginx.new"
 
 # Set the permissions for the log directory.
 chown nobody "$PKG/var/log/$PKGNAM"
 chmod 750 "$PKG/var/log/$PKGNAM"
 
 # Create sub-directory for virtual servers.
-mkdir "$PKG/etc/$PKGNAM"/conf.d
+mkdir "$PKG/etc/$PKGNAM/conf.d"
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 
 # Don't clobber config files
@@ -209,18 +212,19 @@ done
 
 # Install vim files
 for i in ftdetect ftplugin indent syntax; do
-  install -Dm644 contrib/vim/"$i"/nginx.vim "$PKG/usr/share/vim/vimfiles/$i"/nginx.vim
+  install -Dm644 contrib/vim/"$i/nginx.vim" "$PKG/usr/share/vim/vimfiles/$i/nginx.vim"
 done
 
 cp -a CHANGES* LICENSE README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
