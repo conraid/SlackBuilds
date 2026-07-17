@@ -31,7 +31,7 @@ PRGNAM=john
 PKGNAM=john
 SRCVERSION=1.9.0-jumbo-1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-15}
+BUILD=${BUILD:-17}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -58,6 +58,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -67,20 +70,25 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.xz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.xz"
 cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  if [ -e "$CWD"/patches/series ]; then
-    for PATCH in "$(cat "$CWD"/patches/series)"; do
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
-    done
+    done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -99,52 +107,52 @@ if [[ "$ARCH" == "x86_64" ]]; then
   if grep -q '^flags.* avx' /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-avx
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-avx"
   fi
 
   if grep -q "^flags.* xop" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-xop
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-xop"
   fi
 
   ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
   make clean; make
-  install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john
+  install -Dsm755 ../run/john "$PKG/usr/libexec/john/john"
 
-  install -Dm755 "$CWD"/files/john-64.sh "$PKG"/usr/bin/john
+  install -Dm755 "$CWD/files/john-64.sh" "$PKG/usr/bin/john"
 elif [[ "$ARCH" == "x86" ]]; then
   LIBDIRSUFFIX=""
 
   if grep -q "^flags.* avx" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-avx
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-avx"
   fi
 
   if grep -q "^flags.* xop" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fPIC -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-xop
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-xop"
   fi
 
   if grep -q "^flags.* sse2" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -msse2 -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-sse2
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-sse2"
   fi
 
   if grep -q "^flags.* mmx" /proc/cpuinfo; then
     ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -mmmx -fcommon"
     make clean; make
-    install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john-mmx
+    install -Dsm755 ../run/john "$PKG/usr/libexec/john/john-mmx"
   fi
 
   ./configure "$SLKCONF" CFLAGS="$SLKCFLAGS -fcommon"
   make clean; make
-  install -Dsm755 ../run/john "$PKG"/usr/libexec/john/john
+  install -Dsm755 ../run/john "$PKG/usr/libexec/john/john"
 
-  install -Dm755 "$CWD"/files/john.sh "$PKG"/usr/bin/john
+  install -Dm755 "$CWD/files/john.sh" "$PKG/usr/bin/john"
 fi
 cd -
 
@@ -166,7 +174,7 @@ done
 install -Dm755 run/mailer "$PKG/usr/libexec/john/john-mailer"
 
 # Add kernel files
-mkdir -p "$PKG"/usr/share/john/kernels
+mkdir -p "$PKG/usr/share/john/kernels"
 install -Dm644 run/kernels/* -t "$PKG/usr/share/john/kernels"
 
 # Add config file
@@ -182,7 +190,7 @@ install -Dm644 run/john.zsh_completion "$PKG/usr/share/zsh/site-functions/_john"
 
 # Make symbolic link
 (
-  cd "$PKG"/usr/bin
+  cd "$PKG/usr/bin"
   ln -s /usr/bin/john unafs
   ln -s /usr/bin/john unique
   ln -s /usr/bin/john unshadows
@@ -193,14 +201,19 @@ install -Dm644 run/john.zsh_completion "$PKG/usr/share/zsh/site-functions/_john"
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
@@ -210,12 +223,12 @@ cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuil
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
-/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG".txz
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
