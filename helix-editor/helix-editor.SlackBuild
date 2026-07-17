@@ -27,21 +27,20 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=helix
 PKGNAM=${PRGNAM,,}-editor
 SRCVERSION=25.07.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="LICENSE *.md"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -63,18 +62,21 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-mkdir -p $PRGNAM-$SRCVERSION
-cd $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION-source.tar.xz
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+mkdir -p "$PRGNAM-$SRCVERSION"
+cd "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION-source.tar.xz"
 
 chown -R root:root .
 find . \
@@ -84,14 +86,15 @@ find . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e $CWD/patches ]; then
-  if [ -e $CWD/patches/series ]; then
-    for PATCH in $(cat $CWD/patches/series); do
-      patch -p1 -i $CWD/patches/$PATCH
-    done
+if compgen -G "$CWD/patches/*.patch" > /dev/null; then
+  if [ -f "$CWD/patches/series" ]; then
+    while IFS= read -r PATCH; do
+      [ "$PATCH" = "" ] && continue
+      patch -p1 -i "$CWD/patches/$PATCH"
+    done < "$CWD/patches/series"
   else
-    for PATCH in $CWD/patches/*.patch; do
-      patch -p1 -i $PATCH
+    for PATCH in "$CWD/patches"/*.patch; do
+      patch -p1 -i "$PATCH"
     done
   fi
 fi
@@ -112,23 +115,23 @@ cargo build \
   --offline \
   --target "$TARGET"
 
-mkdir -p $PKG/usr/share/$PRGNAM
-cp -r runtime $PKG/usr/share/$PRGNAM
-install -Dm777 target/$TARGET/release/hx $PKG/usr/share/$PRGNAM/hx
+mkdir -p "$PKG/usr/share/$PRGNAM"
+cp -r runtime "$PKG/usr/share/$PRGNAM"
+install -Dm777 target/"$TARGET/release/hx" "$PKG/usr/share/$PRGNAM/hx"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf "$CARGO_HOME" "$PKG/usr/.cargo" "$PKG/usr/.crates*"
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Make launcher script
-mkdir -p $PKG/usr/bin
-cat > $PKG/usr/bin/hx << EOF
+mkdir -p "$PKG/usr/bin"
+cat > "$PKG/usr/bin/hx" << EOF
 #!/bin/bash
 HELIX_RUNTIME=/usr/lib$LIBDIRSUFFIX/helix/runtime exec /usr/share/helix/hx "\$@"
 EOF
-chmod 755 $PKG/usr/bin/hx
+chmod 755 "$PKG/usr/bin/hx"
 
 RUNTIME_DIR="$PKG/var/lib/$PKGNAM/runtime"
 mkdir -p "$RUNTIME_DIR/grammars"
@@ -137,7 +140,7 @@ cp -r "runtime/themes" "$RUNTIME_DIR"
 find "runtime/grammars" -type f -name '*.so' -exec \
   install -Dsm755 {} -t "$RUNTIME_DIR/grammars" \;
 install -Dm644 runtime/tutor -t "$RUNTIME_DIR"
-mkdir -p $PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM
+mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM"
 ln -s "/var/lib/$PKGNAM/runtime" "$PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM/runtime"
 
 install -Dm644 "contrib/Helix.desktop" "${PKG}/usr/share/applications/Helix.desktop"
@@ -147,10 +150,10 @@ install -Dm644 "contrib/completion/hx.zsh" "${PKG}/usr/share/zsh/site-functions/
 install -Dm644 "contrib/completion/hx.bash" "${PKG}/usr/share/bash-completion/completions/hx.bash"
 
 # Remove unnecessary files and dirs
-rm -rf $PKG/usr/share/helix/runtime/grammars/sources
+rm -rf "$PKG/usr/share/helix/runtime/grammars/sources"
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -160,25 +163,23 @@ find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | whil
   fi
 done
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-if [ -e $CWD/doinst.sh ]; then
-  cat $CWD/doinst.sh > $PKG/install/doinst.sh
+if [ -e "$CWD/doinst.sh" ]; then
+  cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
-cd $PKG
+cd "$PKG"
 
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
