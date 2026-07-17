@@ -27,21 +27,20 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=hostapd
 PKGNAM=${PRGNAM,,}
 SRCVERSION=2.11
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="CONTRIBUTIONS COPYING README hostapd/hostapd.sim_db hostapd/wired.conf hostapd/hlr_auc_gw.txt hostapd/hlr_auc_gw.milenage_db"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -63,17 +62,20 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.gz
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
+cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
 find . \
@@ -86,53 +88,53 @@ find . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-cd $PRGNAM
+cd "$PRGNAM"
 cat defconfig > .config
 # Force-enable NL80211 for modern wireless driver support and link against libnl-3
 echo "CONFIG_DRIVER_NL80211=y" >> .config
 echo "CONFIG_LIBNL32=y" >> .config
 
 CFLAGS="$SLKCFLAGS" CXXFLAGS="$SLKCFLAGS" make
-make DESTDIR=$PKG BINDIR=/usr/sbin install
+make DESTDIR="$PKG" BINDIR="/usr/sbin" install
 cd -
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Install man pages
-install -Dm644 $PRGNAM/$PRGNAM.8 -t "$PKG/usr/man/man8/"
-install -Dm644 $PRGNAM/${PRGNAM}_cli.1 -t "$PKG/usr/man/man1/"
+install -Dm644 "$PRGNAM/$PRGNAM.8" -t "$PKG/usr/man/man8/"
+install -Dm644 "$PRGNAM/${PRGNAM}_cli.1" -t "$PKG/usr/man/man1/"
 
 # Install init script (Thanks to Sbo)
-install -Dm755 $CWD/files/rc.hostapd $PKG/etc/rc.d/rc.hostapd.new
+install -Dm755 "$CWD/files/rc.hostapd" "$PKG/etc/rc.d/rc.hostapd.new"
 
 # Install config files
-CONFIGS="accept android.rc conf deny eap_user eap_user_sqlite radius_clients sim_db vlan wpa_psk"
+CONFIGS=(accept android.rc conf deny eap_user eap_user_sqlite radius_clients sim_db vlan wpa_psk)
 
-install -dm700 $PKG/etc/hostapd
+install -dm700 "$PKG/etc/hostapd"
 
-for file in $CONFIGS wired.conf; do
+for file in "${CONFIGS[@]}" wired.conf; do
   if [ "$file" = "wired.conf" ]; then
     TARGET="$file"
   else
     TARGET="hostapd.$file"
   fi
-  install -m 600 hostapd/$TARGET $PKG/etc/hostapd/$TARGET.new
+  install -m 600 "hostapd/$TARGET" "$PKG/etc/hostapd/$TARGET.new"
 done
 
 # Stripping ELF binaries and libraries
-find $PKG -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
+find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
   if file "$binary" | grep -q "shared object"; then
     strip --strip-unneeded "$binary" 2>/dev/null || true
   elif file "$binary" | grep -q "archive"; then
@@ -147,27 +149,28 @@ if [ -d "$PKG/usr/man" ]; then
   find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
   while read -r i; do
     TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r CONTRIBUTIONS COPYING README hostapd/hostapd.sim_db hostapd/wired.conf hostapd/hlr_auc_gw.txt hostapd/hlr_auc_gw.milenage_db "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
