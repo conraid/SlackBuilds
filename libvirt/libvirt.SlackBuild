@@ -30,26 +30,18 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=libvirt
 VERSION=12.5.0
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="AUTHORS ChangeLog COPYING*  README NEWS TODO"
-
-# Some optional dependencies checks
-audit="dis" ; if pkg-config --exists audit ; then audit="en" ; fi
-libiscsi="dis" ; if pkg-config --exists libiscsi ; then libiscsi="en" ; fi
-bash_completion="" ; if pkg-config --exists bash-completion ; then
-  bash_completion="-Dbash_completion=enabled -Dbash_completion_dir=/usr/share/bash-completion/completions"
-fi
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -71,17 +63,20 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.xz
-cd $PKGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION"
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.xz"
+cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find . \
@@ -94,12 +89,12 @@ find . \
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   if [ -f "$CWD/patches/series" ]; then
     while IFS= read -r PATCH; do
-      [ -z "$PATCH" ] && continue
+      [ "$PATCH" = "" ] && continue
       [ "${PATCH#\#}" != "$PATCH" ] && continue
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -116,7 +111,7 @@ mkdir meson-build
 cd meson-build
 meson setup \
   --prefix          /usr \
-  --libdir          lib${LIBDIRSUFFIX} \
+  --libdir          lib"$LIBDIRSUFFIX" \
   --libexecdir      /usr/libexec \
   --sysconfdir      /etc \
   --localstatedir   /var \
@@ -133,14 +128,14 @@ meson setup \
   -D                no_git=true \
   -D                b_lto=true \
   -D                b_pie=true \
-  -D                docdir=/usr/doc/$PKGNAM-$VERSION \
+  -D                docdir="/usr/doc/$PKGNAM-$VERSION" \
   -D                qemu_group=users \
   -D                qemu_user=root \
   -D                runstatedir=/run \
-  -D                audit=${audit}abled \
-  -D                libiscsi=${libiscsi}abled \
+  -D                audit=enabled \
   -D                init_script=none \
-  $bash_completion \
+  -D                bash_completion=enabled \
+  -D                bash_completion_dir="/usr/share/bash-completion/completions" \
   ..
 
 ninja
@@ -148,16 +143,16 @@ DESTDIR=$PKG ninja install
 cd ..
 
 # Don't ship .la files:
-rm -f $PKG/{,usr/}lib${LIBDIRSUFFIX}/*.la
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # We don't have augeas
-rm -fr $PKG/usr/share/augeas
+rm -fr "$PKG/usr/share/augeas"
 
 # this tree is recreated when starting the daemon
-rm -fR $PKG/var/run
+rm -fR "$PKG/var/run"
 
 # Add an rc.libvirt to start/stop/restart the daemon
-install -Dm755 $CWD/files/rc.libvirt $PKG/etc/rc.d/rc.libvirt.new
+install -Dm755 "$CWD/files/rc.libvirt" "$PKG/etc/rc.d/rc.libvirt.new"
 
 # We use "users" as our virtualization group, fix auth permissions, and
 # consider the fact that by default we got no certs
@@ -166,48 +161,70 @@ sed -i -e 's|^\#unix_sock_group\ =\ "libvirt"|unix_sock_group = "users"|' \
   -e 's|^\#auth_unix_ro.*|auth_unix_ro = "none"|' \
   -e 's|^\#auth_unix_rw.*|auth_unix_rw = "none"|' \
   -e 's|^\#listen_tls|listen_tls|' \
-  $PKG/etc/libvirt/libvirtd.conf
+  "$PKG/etc/libvirt/libvirtd.conf"
 
 # still, we use users as our virtualization group
-sed -i 's|^\#group\ =\ "root"|group = "users"|' $PKG/etc/libvirt/qemu.conf
+sed -i 's|^\#group\ =\ "root"|group = "users"|' "$PKG"/etc/libvirt/qemu.conf
 
 # disable seccomp support or else VMs won't start with new libvirt/qemu combo
 # 20220212 bkw: this file doesn't exist if qemu wasn't installed. and
 # since qemu isn't in REQUIRES, it's optional, so the build shouldn't fail.
-if [ -e $PKG/etc/libvirt/qemu.conf ]; then
-  sed -i "s|^\#seccomp_sandbox = 1|seccomp_sandbox = 0|" $PKG/etc/libvirt/qemu.conf
+if [ -e "$PKG/etc/libvirt/qemu.conf" ]; then
+  sed -i "s|^\#seccomp_sandbox = 1|seccomp_sandbox = 0|" "$PKG"/etc/libvirt/qemu.conf
 fi
 
-find $PKG -type f -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r -d "\n" strip --strip-unneeded 2> /dev/null || true
-find $PKG -type f -print0 | xargs -0 file | grep "current ar archive" | cut -f 1 -d : | xargs -r -d "\n" strip -g 2> /dev/null || true
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
-if [ -d $PKG/usr/man ]; then
-  find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-  for i in $( find $PKG/usr/man -type l ) ; do ln -s $( readlink $i ).gz $i.gz ; rm $i ; done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -r AUTHORS ChangeLog COPYING* README NEWS TODO "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 # Don't clobber existing configuration files
 for i in etc/libvirt etc/libvirt/nwfilter etc/libvirt/qemu/networks etc/logrotate.d etc/sasl2 etc/sysctl.d; do
-  for j in $(ls -1 $PKG/$i); do
-    if [ ! -d $PKG/$i/$j ]; then
-      mv $PKG/$i/$j $PKG/$i/$j.new
-      echo "config $i/$j.new" >> $PKG/install/doinst.sh
+  for j in "$PKG/$i"/*; do
+    [ -e "$j" ] || continue
+    if [ ! -d "$j" ]; then
+      mv "$j" "$j.new"
+      REL_PATH=${j#"$PKG/"}
+      echo "config $REL_PATH.new" >> "$PKG/install/doinst.sh"
     fi
   done
 done
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
