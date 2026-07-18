@@ -37,7 +37,7 @@ PRGNAM=lua
 PKGNAM=lua52
 VERSION=5.2.4
 MAINVERSION=$(echo "$VERSION" | cut -d. -f-2)
-BUILD=${BUILD:-11}
+BUILD=${BUILD:-12}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -65,6 +65,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -74,7 +77,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$VERSION"
-tar xvf "$CWD/$PRGNAM-$VERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$VERSION.tar.gz"
 cd "$PRGNAM-$VERSION"
 
 chown -R root:root .
@@ -88,8 +91,8 @@ find -L . \
 sed -i "s|lib/lua|lib${LIBDIRSUFFIX}/lua|" src/luaconf.h
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  for PATCH in "$CWD"/patches/*.patch; do
+if [ -e "$CWD/patches" ]; then
+  for PATCH in "$CWD/patches"/*.patch; do
     patch -p1 -i "$PATCH"
   done
 fi
@@ -114,35 +117,41 @@ make linux install \
   INSTALL_INC="$PKG/usr/include/lua$MAINVERSION"
 
 # Install the pkg-config file so other apps can find LUA
-mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig
+mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig"
 sed -e "s|prefix}/lib|prefix}/lib${LIBDIRSUFFIX}|g" \
   -e "s/%VER%/$MAINVERSION/g;s/%REL%/$VERSION/g" \
-  "$CWD"/files/lua52.pc > "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig/lua52.pc
+  "$CWD/files/lua52.pc" > "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig/lua52.pc"
 
-ln -sf lua52.pc "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig/lua5.2.pc
-ln -sf lua52.pc "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig/lua-5.2.pc
+ln -sf lua52.pc "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig/lua5.2.pc"
+ln -sf lua52.pc "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig/lua-5.2.pc"
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
+# Compress manual pages, fix symlinks, and remove empty directories
 if [ -d "$PKG/usr/man" ]; then
-  cd "$PKG/usr/man/man1"
-  mv lua.1 lua"$MAINVERSION".1
-  mv luac.1 luac"$MAINVERSION".1
   find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
   while read -r i; do
     TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
@@ -150,12 +159,13 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a README doc/* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
