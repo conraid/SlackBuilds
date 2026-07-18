@@ -30,7 +30,7 @@ cd "$CWD" || exit
 
 PKGNAM=libdbi-drivers
 VERSION=0.9.0
-BUILD=${BUILD:-15}
+BUILD=${BUILD:-16}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -58,6 +58,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -67,11 +70,15 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xzvf "$CWD/$PKGNAM-$VERSION".tar.gz
+tar xzvf "$CWD/$PKGNAM-$VERSION.tar.gz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   CFLAGS="$SLKCFLAGS -Wno-int-conversion -Wno-implicit-function-declaration -Wno-incompatible-pointer-types" \
@@ -86,10 +93,10 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --enable-shared=yes \
   --with-mysql \
   --with-mysql-incdir=/usr/include/mysql \
-  --with-mysql-libdir=/usr/lib"$LIBDIRSUFFIX"/mysql \
+  --with-mysql-libdir=/usr/lib"$LIBDIRSUFFIX/mysql" \
   --with-sqlite3 \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make docdir=/usr/doc/"$PKGNAM-$VERSION"
 make docdir=/usr/doc/"$PKGNAM-$VERSION" DESTDIR="$PKG" install-strip
@@ -103,12 +110,12 @@ cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuil
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
-/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG".txz
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
 
