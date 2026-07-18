@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=logwatch
 VERSION=7.14
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -54,22 +54,11 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-if [ "$ARCH" = "i686" ]; then
-  SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-  LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
-else
-  SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
-fi
-
 rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -88,22 +77,18 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
 # Fix with temporary dir
-sed -i -e "s|^BASEDIR=\"|BASEDIR=\"${PKG}|" \
-  -e "s|^CONFIGDIR=\"|CONFIGDIR=\"${PKG}|" \
-  -e "s|^TEMPDIR=\"|TEMPDIR=\"${PKG}|" \
-  -e "s|^MANDIR=\"/usr/share/man|MANDIR=\"${PKG}/usr/man|" \
-  install_logwatch.sh
+sed -i "s|^BASEDIR=\"|BASEDIR=\"${PKG}|; s|^CONFIGDIR=\"|CONFIGDIR=\"${PKG}|; s|^TEMPDIR=\"|TEMPDIR=\"${PKG}|; s|^MANDIR=\"/usr/share/man|MANDIR=\"${PKG}/usr/man|" install_logwatch.sh
 
 echo "" | sh install_logwatch.sh
-mkdir -p "$PKG"/usr/bin
-ln -s /usr/share/logwatch/scripts/logwatch.pl "$PKG"/usr/bin/logwatch
+mkdir -p "$PKG/usr/bin"
+ln -s /usr/share/logwatch/scripts/logwatch.pl "$PKG/usr/bin/logwatch"
 
 # Compress manual pages, fix symlinks, and remove empty directories
 if [ -d "$PKG/usr/man" ]; then
@@ -111,31 +96,32 @@ if [ -d "$PKG/usr/man" ]; then
   while read -r i; do
     TARGET=$(readlink "$i")
     case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#$PKG}" ;;
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-rename .conf .conf.new "$PKG"/etc/logwatch/conf/*
+rename .conf .conf.new "$PKG/etc/logwatch/conf"/*
 
 # Apply Alienbob's default configuration files
 # Thank to SBo
-echo "###### REGULAR EXPRESSIONS IN THIS FILE WILL BE TRIMMED FROM REPORT OUTPUT #####" >> "$PKG"/etc/logwatch/conf/ignore.conf.new
-echo "# Local configuration options go here (defaults are in /usr/share/logwatch/default.conf/logwatch.conf)" >> "$PKG"/etc/logwatch/conf/logwatch.conf.new
-echo "# Configuration overrides for specific logfiles/services may be placed here." >> "$PKG"/etc/logwatch/conf/override.conf.new
+echo "###### REGULAR EXPRESSIONS IN THIS FILE WILL BE TRIMMED FROM REPORT OUTPUT #####" >> "$PKG/etc/logwatch/conf/ignore.conf.new"
+echo "# Local configuration options go here (defaults are in /usr/share/logwatch/default.conf/logwatch.conf)" >> "$PKG/etc/logwatch/conf/logwatch.conf.new"
+echo "# Configuration overrides for specific logfiles/services may be placed here." >> "$PKG/etc/logwatch/conf/override.conf.new"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a HOWTO-Customize-LogWatch LICENSE README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
