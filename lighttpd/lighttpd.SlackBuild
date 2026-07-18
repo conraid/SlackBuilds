@@ -50,7 +50,7 @@ cd "$CWD" || exit
 
 PKGNAM=lighttpd
 VERSION=1.4.85
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -78,6 +78,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -87,7 +90,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.xz
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.xz"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -98,8 +101,8 @@ find . \
   -exec chmod 644 {} \+
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  for PATCH in "$CWD"/patches/*.patch; do
+if [ -e "$CWD/patches" ]; then
+  for PATCH in "$CWD/patches"/*.patch; do
     patch -p1 -i "$PATCH"
   done
 fi
@@ -140,7 +143,7 @@ meson setup \
   -D with_nettle=false \
   -D with_pcre=pcre2 \
   -D with_xattr=true \
-  -D moduledir=lib"$LIBDIRSUFFIX"/lighttpd \
+  -D moduledir=lib"$LIBDIRSUFFIX/lighttpd" \
   ..
 
 ninja
@@ -182,27 +185,27 @@ fi
 install -d -m700 -g lighttpd -o lighttpd "$PKG/var/cache/$PKGNAM"
 install -d -m700 -g lighttpd -o lighttpd "$PKG/var/log/$PKGNAM"
 install -d -m700 -g lighttpd -o lighttpd "$PKG/var/run/$PKGNAM"
-touch "$PKG"/var/log/lighttpd/{access,error}.log.new
-chown lighttpd:lighttpd "$PKG"/var/log/lighttpd/ -R
+touch "$PKG/var/log/lighttpd"/{access,error}.log.new
+chown lighttpd:lighttpd "$PKG/var/log/lighttpd/" -R
 
-install -Dm755 "$CWD/files/rc.$PKGNAM" "$PKG/etc/rc.d/rc.$PKGNAM".new
-install -Dm644 "$CWD/files/$PKGNAM".logrotate "$PKG"/etc/logrotate.d/lighttpd.new
-install -Dm644 "$CWD/files/$PKGNAM".conf "$PKG/etc/$PKGNAM/$PKGNAM".conf.new
-install -Dm644 doc/config/modules.conf "$PKG/etc/$PKGNAM"/modules.conf.new
-install -Dm644 doc/config/vhosts.d/vhosts.template "$PKG/etc/$PKGNAM"/vhosts.d/vhosts.conf.new
+install -Dm755 "$CWD/files/rc.$PKGNAM" "$PKG/etc/rc.d/rc.$PKGNAM.new"
+install -Dm644 "$CWD/files/$PKGNAM.logrotate" "$PKG/etc/logrotate.d/lighttpd.new"
+install -Dm644 "$CWD/files/$PKGNAM.conf" "$PKG/etc/$PKGNAM/$PKGNAM.conf.new"
+install -Dm644 doc/config/modules.conf "$PKG/etc/$PKGNAM/modules.conf.new"
+install -Dm644 doc/config/vhosts.d/vhosts.template "$PKG/etc/$PKGNAM/vhosts.d/vhosts.conf.new"
 
-mkdir -p "$PKG/etc/$PKGNAM"/conf.d
-cp doc/config/conf.d/*.conf "$PKG/etc/$PKGNAM"/conf.d/
-rename .conf .conf.new "$PKG/etc/$PKGNAM"/conf.d/*.conf
+mkdir -p "$PKG/etc/$PKGNAM/conf.d"
+cp doc/config/conf.d/*.conf "$PKG/etc/$PKGNAM/conf.d/"
+rename .conf .conf.new "$PKG/etc/$PKGNAM/conf.d"/*.conf
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS COPYING NEWS README doc/*.css doc/scripts doc/config "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
