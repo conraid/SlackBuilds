@@ -27,24 +27,23 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=libmpack-lua
 PKGNAM=lua-mpack
 VERSION=1.0.13
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="LICENSE* README*"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -62,17 +61,20 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$VERSION
-tar xvf $CWD/$PRGNAM-$VERSION.tar.gz || tar xvf $CWD/$VERSION.tar.gz
-cd $PRGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$VERSION"
+tar xvf "$CWD/$PRGNAM-$VERSION.tar.gz" || tar xvf "$CWD/$VERSION.tar.gz"
+cd "$PRGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -82,39 +84,38 @@ find -L . \
   -exec chmod 644 {} \;
 
 # LUA 5.1
-gcc $SLKCFLAGS -DMPACK_USE_SYSTEM -I/usr/include/lua5.1 -c lmpack.c -o lmpack.o
-gcc $SLKCFLAGS -shared -lmpack -o mpack.so.5.1 lmpack.o
-install -Dsm755 mpack.so.5.1 $PKG/usr/lib${LIBDIRSUFFIX}/lua/5.1/mpack.so
+echo "$SLKCFLAGS" | xargs gcc -DMPACK_USE_SYSTEM -I/usr/include/lua5.1 -c lmpack.c -o lmpack.o
+echo "$SLKCFLAGS" | xargs gcc -shared -lmpack -o mpack.so.5.1 lmpack.o
+install -Dsm755 mpack.so.5.1 "$PKG/usr/lib$LIBDIRSUFFIX/lua/5.1/mpack.so"
 rm -rf lmpack.o
 
 # LUA 5.2
-gcc $SLKCFLAGS -DMPACK_USE_SYSTEM -I/usr/include/lua5.2 -c lmpack.c -o lmpack.o
-gcc $SLKCFLAGS -shared -lmpack -o mpack.so.5.2 lmpack.o
-install -Dsm755 mpack.so.5.2 $PKG/usr/lib${LIBDIRSUFFIX}/lua/5.2/mpack.so
+echo "$SLKCFLAGS" | xargs gcc -DMPACK_USE_SYSTEM -I/usr/include/lua5.2 -c lmpack.c -o lmpack.o
+echo "$SLKCFLAGS" | xargs gcc -shared -lmpack -o mpack.so.5.2 lmpack.o
+install -Dsm755 mpack.so.5.2 "$PKG/usr/lib$LIBDIRSUFFIX/lua/5.2/mpack.so"
 rm -rf lmpack.o
 
 # LUA 5.3
-gcc $SLKCFLAGS -DMPACK_USE_SYSTEM -I/usr/include/lua5.3 -c lmpack.c -o lmpack.o
-gcc $SLKCFLAGS -shared -lmpack -o mpack.so.5.3 lmpack.o
-install -Dsm755 mpack.so.5.3 $PKG/usr/lib${LIBDIRSUFFIX}/lua/5.3/mpack.so
+echo "$SLKCFLAGS" | xargs gcc -DMPACK_USE_SYSTEM -I/usr/include/lua5.3 -c lmpack.c -o lmpack.o
+echo "$SLKCFLAGS" | xargs gcc -shared -lmpack -o mpack.so.5.3 lmpack.o
+install -Dsm755 mpack.so.5.3 "$PKG/usr/lib$LIBDIRSUFFIX/lua/5.3/mpack.so"
 rm -rf lmpack.o
 
 # LUA 5.4
-gcc $SLKCFLAGS -DMPACK_USE_SYSTEM -I/usr/include/lua -c lmpack.c -o lmpack.o
-gcc $SLKCFLAGS -shared -lmpack -o mpack.so.5.4 lmpack.o
-install -Dsm755 mpack.so.5.4 $PKG/usr/lib${LIBDIRSUFFIX}/lua/5.4/mpack.so
+echo "$SLKCFLAGS" | xargs gcc -DMPACK_USE_SYSTEM -I/usr/include/lua -c lmpack.c -o lmpack.o
+echo "$SLKCFLAGS" | xargs gcc -shared -lmpack -o mpack.so.5.4 lmpack.o
+install -Dsm755 mpack.so.5.4 "$PKG/usr/lib$LIBDIRSUFFIX/lua/5.4/mpack.so"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a LICENSE* README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
