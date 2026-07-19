@@ -30,7 +30,7 @@ cd "$CWD" || exit
 
 PKGNAM=lshw
 VERSION=B.02.20
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -59,7 +59,7 @@ elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
-  SLKCFLAGS="-O2 -fPIC"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
   LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
@@ -87,9 +87,6 @@ sed -i 's|MANDIR=\$(PREFIX)/share/man|MANDIR=$(PREFIX)/man|' src/Makefile
 RPM_OPT_FLAGS="$SLKCFLAGS" make
 RPM_OPT_FLAGS="$SLKCFLAGS" make gui
 make install DESTDIR="$PKG"
-
-# Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 make install-gui DESTDIR="$PKG"
 
 # Don't ship .la files:
