@@ -27,83 +27,88 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=theHarvester
 PKGNAM=python-${PRGNAM,,}
 SRCVERSION=4.11.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="LICENSE *.md *.rst"
-
-if [ -z ${ARCH:=""} ]; then
-	case "$(uname -m)" in
-	i?86) ARCH=i686 ;;
-	arm*) ARCH=arm ;;
-	*) ARCH=$(uname -m) ;;
-	esac
+if [ "${ARCH:=""}" = "" ]; then
+  case "$(uname -m)" in
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$(uname -m) ;;
+  esac
 fi
 
 # If the variable PRINT_PACKAGE_NAME is set, then this script will report what
 # the name of the created package would be, and then exit. This information
 # could be useful to other scripts.
 if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
-	echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
-	exit 0
+  echo "$PKGNAM-$VERSION-$ARCH-$BUILD.txz "
+  exit 0
 fi
 
-if [ "$ARCH" = "i686" ]; then
-	SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-	LIBDIRSUFFIX=""
-elif [ "$ARCH" = "x86_64" ]; then
-	SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-	LIBDIRSUFFIX="64"
-else
-	SLKCFLAGS="-O2"
-	LIBDIRSUFFIX=""
-fi
-
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$SRCVERSION
-tar xvf $CWD/$PRGNAM-$SRCVERSION.tar.gz
-cd $PRGNAM-$SRCVERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
+cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
 find . \
-	\( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
-	-exec chmod 755 {} \; -o \
-	\( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
-	-exec chmod 644 {} \;
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 python3 -m build --wheel --no-isolation
 python3 -m installer --destdir "$PKG" dist/*.whl
 
-find $PKG | xargs file | grep -e "executable" -e "shared object" | grep ELF | cut -f 1 -d : | xargs -r strip --strip-unneeded 2>/dev/null || true
-find $PKG | xargs file | grep "current ar archive" | cut -f 1 -d : | xargs -r strip -g 2>/dev/null || true
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done || true
 
-if [ -d $PKG/usr/man ]; then
-	find $PKG/usr/man -type f -exec chmod 644 {} \; -exec gzip -9 {} \;
-	for i in $(find $PKG/usr/man -type l); do
-		ln -s $(readlink $i).gz $i.gz
-		rm $i
-	done
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-shopt -s nullglob
-cp -a $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild >$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a LICENSE ./*.md ./*.rst "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc >$PKG/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
