@@ -34,7 +34,7 @@ SRCNAM=openjdk
 PKGNAM=openjdk17
 SRCVERSION=17.0.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -111,10 +111,10 @@ mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
