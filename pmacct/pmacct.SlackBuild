@@ -28,7 +28,7 @@ set -euo pipefail
 PKGNAM=pmacct
 SRCVERSION=1.7.9
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-8}
+BUILD=${BUILD:-9}
 TAG=${TAG:-cf}
 CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
@@ -58,6 +58,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -67,7 +70,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$SRCVERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.gz
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
 cd "$PKGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -86,7 +89,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -110,8 +113,8 @@ CFLAGS="$SLKCFLAGS -Wno-implicit-function-declaration -fcommon" \
   --enable-nflog \
   --enable-zmq \
   --enable-kafka \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make
 make DESTDIR="$PKG" install-strip
@@ -120,22 +123,22 @@ make DESTDIR="$PKG" install-strip
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Install examples in share dir
-cp -a examples "$PKG"/usr/share/pmacct
+cp -a examples "$PKG/usr/share/pmacct"
 
 # Install config file
-install -Dm644 examples/pmacctd-imt.conf.example "$PKG"/etc/pmacct/pmacctd.conf.new
+install -Dm644 examples/pmacctd-imt.conf.example "$PKG/etc/pmacct/pmacctd.conf.new"
 
 # Install database scripts
-mkdir -p "$PKG"/usr/share/pmacct/{mysql,pgsql,sqlite3}
-install -Dm644 sql/*.mysql "$PKG"/usr/share/pmacct/mysql/
-install -Dm644 sql/*.pgsql "$PKG"/usr/share/pmacct/pgsql/
-install -Dm644 sql/*.sqlite3 "$PKG"/usr/share/pmacct/sqlite3/
+mkdir -p "$PKG/usr/share/pmacct"/{mysql,pgsql,sqlite3}
+install -Dm644 sql/*.mysql "$PKG/usr/share/pmacct/mysql/"
+install -Dm644 sql/*.pgsql "$PKG/usr/share/pmacct/pgsql/"
+install -Dm644 sql/*.sqlite3 "$PKG/usr/share/pmacct/sqlite3/"
 
 # Install rc.d script
-install -Dm755 "$CWD"/rc.pmacctd "$PKG"/etc/rc.d/rc.pmacctd.new
+install -Dm755 "$CWD/rc.pmacctd" "$PKG/etc/rc.d/rc.pmacctd.new"
 
 # Fix permissions for ELF binaries under the pmacct lib directory
-chmod 755 "$PKG"/usr/lib"$LIBDIRSUFFIX"/pmacct/examples/lg/pmbgp
+chmod 755 "$PKG/usr/lib$LIBDIRSUFFIX/pmacct/examples/lg/pmbgp"
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -155,16 +158,16 @@ done || true
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS CONFIG-KEYS COPYING ChangeLog FAQS QUICKSTART UPGRADE "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
