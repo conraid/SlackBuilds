@@ -27,19 +27,20 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PRGNAM=phpstan
 PKGNAM=phpstan-bin
 SRCVERSION=2.2.5
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -55,21 +56,22 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-mkdir -p $OUTPUT
-rm -rf $PKG
+mkdir -p "$OUTPUT"
+rm -rf "$PKG"
 
-install -Dm755 $CWD/$PRGNAM.phar -t $PKG/usr/share/php/phpstan/
-install -Dm755 $CWD/files/$PRGNAM.sh $PKG/usr/bin/$PRGNAM
+install -Dm755 "$CWD/$PRGNAM.phar" -t "$PKG/usr/share/php/phpstan/"
+install -Dm755 "$CWD/files/$PRGNAM.sh" "$PKG/usr/bin/$PRGNAM"
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/files/LICENSE > $PKG/usr/doc/$PKGNAM-$VERSION/LICENSE
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/files/LICENSE" > "$PKG/usr/doc/$PKGNAM-$VERSION/LICENSE"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
