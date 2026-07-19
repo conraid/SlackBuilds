@@ -34,7 +34,7 @@ PRGNAM=flameshot
 PKGNAM=${PRGNAM,,}
 SRCVERSION=14.0.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -135,19 +135,6 @@ done || true
 # Sane man path
 if [ -d "$PKG/usr/share/man" ]; then
   mv "$PKG/usr/share/man" "$PKG/usr"
-fi
-
-# Compress manual pages, fix symlinks, and remove empty directories
-if [ -d "$PKG/usr/man" ]; then
-  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
-  while read -r i; do
-    TARGET=$(readlink "$i")
-    case "$TARGET" in
-      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
-    esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
-  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
-  find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
 # Compress manual pages, fix symlinks, and remove empty directories
