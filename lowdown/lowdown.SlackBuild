@@ -31,9 +31,9 @@ cd "$CWD" || exit
 
 PRGNAM=lowdown
 PKGNAM=${PRGNAM,,}
-SRCVERSION=VERSION_3_0_1
+SRCVERSION=VERSION_3_1_0
 VERSION=$(echo "$SRCVERSION" | sed 's/VERSION_//; s/_/./g')
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -62,7 +62,7 @@ elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
-  SLKCFLAGS="-O2 -fPIC"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
   LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
@@ -108,6 +108,10 @@ CFLAGS="$SLKCFLAGS" \
 
 bmake
 bmake DESTDIR="$PKG" install install_lib_common install_shared
+
+# symlink unversioned to versioned shared library. Thanks to Arch.
+LIBVER=$(grep "^LIBVER" Makefile | sed "s/.*= //")
+ln -sf "/usr/lib$LIBDIRSUFFIX/liblowdown.so.$LIBVER" "$PKG/usr/lib$LIBDIRSUFFIX/liblowdown.so"
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
