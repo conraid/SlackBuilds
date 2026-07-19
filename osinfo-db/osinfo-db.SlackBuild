@@ -3,7 +3,7 @@
 # Slackware build script for osinfo-db
 
 # Copyright 2016-2017 Matteo Bernardini <ponce@slackbuilds.org>, Pisa, Italy
-# Copyright 2017-2025 Corrado Franco (https://corradofranco.it)
+# Copyright 2017-2026 Corrado Franco (https://corradofranco.it)
 # All rights reserved.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -24,16 +24,17 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=osinfo-db
 VERSION=20251212
 SLVERSION=20190702
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -49,27 +50,28 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-osinfo-db-import --root $PKG --dir /usr/share/osinfo $CWD/$PKGNAM-$VERSION.tar.xz
-osinfo-db-import --root $PKG --dir /usr/share/osinfo $CWD/$PKGNAM-slackware-$SLVERSION.tar.xz
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+osinfo-db-import --root "$PKG" --dir /usr/share/osinfo "$CWD/$PKGNAM-$VERSION.tar.xz"
+osinfo-db-import --root "$PKG" --dir /usr/share/osinfo "$CWD/$PKGNAM-slackware-$SLVERSION.tar.xz"
 
-chown -R root:root $PKG
-find -L $PKG \
+chown -R root:root "$PKG"
+find -L "$PKG" \
  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 \
  -o -perm 511 \) -exec chmod 755 {} \; -o \
  \( -perm 666 -o -perm 664 -o -perm 640 -o -perm 600 -o -perm 444 \
  -o -perm 440 -o -perm 400 \) -exec chmod 644 {} \;
 
-mkdir -p $PKG/usr/doc/$PKGNAM-$VERSION
-mv $PKG/usr/share/osinfo/{VERSION,LICENSE} $PKG/usr/doc/$PKGNAM-$VERSION
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mv "$PKG/usr/share/osinfo"/{VERSION,LICENSE} "$PKG/usr/doc/$PKGNAM-$VERSION"
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then 
-  cat $CWD/slack-required > $PKG/install/slack-required 
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
