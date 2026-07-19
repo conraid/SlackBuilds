@@ -31,9 +31,9 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=atop
-SRCVERSION=2.12.1
+SRCVERSION=2.13.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -41,9 +41,9 @@ OUTPUT=${OUTPUT:-/tmp}
 
 if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-  *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -92,8 +92,8 @@ fi
 
 # Fix path in init script
 sed -i -e 's|exit 0|exit 1|' \
-       -e 's|/usr/share/atop/atop.daily\&|/etc/cron.daily/atop \&|g' \
-       atop.init
+  -e 's|/usr/share/atop/atop.daily\&|/etc/cron.daily/atop \&|g' \
+  atop.init
 
 make PKGFLAGS="$SLKCFLAGS"
 make DESTDIR="$PKG" sysvinstall
