@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=pcsc-tools
 VERSION=1.7.5
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -60,6 +60,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -69,7 +72,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.bz2
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.bz2"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -89,8 +92,8 @@ CFLAGS="$SLKCFLAGS" \
   --mandir=/usr/man \
   --infodir=/usr/info \
   --docdir=/usr/doc/"$PKGNAM-$VERSION" \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make
 make DESTDIR="$PKG" install
@@ -129,18 +132,18 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION" || more
 cp -a Changelog README ./*.txt "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-if [ -e "$CWD"/doinst.sh ]; then
-  cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+if [ -e "$CWD/doinst.sh" ]; then
+  cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
 
 cd "$PKG"
