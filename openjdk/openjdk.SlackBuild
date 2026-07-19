@@ -33,7 +33,7 @@ PRGNAM=jdk
 PKGNAM=openjdk
 SRCVERSION=26.0.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -72,12 +72,12 @@ cd "$PKG"
 mkdir -p usr/lib"$LIBDIRSUFFIX"
 cd usr/lib"$LIBDIRSUFFIX"
 tar xf "$SOURCETGZ"
-mkdir -p "$PKG"/etc/profile.d
+mkdir -p "$PKG/etc/profile.d"
 for file in "$CWD/files/$PRGNAM"*; do
   [ -f "$file" ] || continue
   sed -e "s|lib/java|lib${LIBDIRSUFFIX}/java|" "$file" > "$PKG/etc/profile.d/$(basename "$file")"
 done
-chmod 755 "$PKG"/etc/profile.d/*
+chmod 755 "$PKG/etc/profile.d"/*
 
 chown -R root:root "$PKG"
 find "$PKG" \
@@ -115,12 +115,13 @@ done || true
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
