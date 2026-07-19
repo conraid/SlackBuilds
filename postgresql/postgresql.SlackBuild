@@ -47,7 +47,7 @@ cd "$CWD" || exit
 PKGNAM=postgresql
 VERSION=18.4
 PG_VERSION=$(echo "$VERSION" | cut -d. -f1)
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -75,6 +75,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -84,7 +87,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.bz2
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.bz2"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
@@ -102,7 +105,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -135,8 +138,8 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --with-ssl=openssl \
   --with-libxml \
   --with-libxslt \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux
+  --host="$ARCH-slackware-linux" \
+  --build="$ARCH-slackware-linux"
 
 make
 make -C contrib
@@ -144,20 +147,20 @@ make DESTDIR="$PKG" install-strip
 make DESTDIR="$PKG" install-docs
 
 # 20220414 bkw: this one binary wasn't getting stripped...
-strip "$PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM/$PG_VERSION"/bin/pg_config
+strip "$PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM/$PG_VERSION/bin/pg_config"
 
 # create symlinks to shared library for other programs to link against
 ( cd "$PKG/usr/lib$LIBDIRSUFFIX"
-  for i in "$PKGNAM/$PG_VERSION"/lib/lib*.so*; do
+  for i in "$PKGNAM/$PG_VERSION/lib"/lib*.so*; do
     [ -e "$i" ] || continue
     ln -sf "$i" "${i##*/}"
   done
 )
 
 # create symlinks to pkg-config scripts
-( mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig
-  cd "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig
-  for i in ../"$PKGNAM/$PG_VERSION"/lib/pkgconfig/*; do
+( mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig"
+  cd "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig"
+  for i in ../"$PKGNAM/$PG_VERSION/lib/pkgconfig"/*; do
     [ -e "$i" ] || continue
     ln -sf "$i" "${i##*/}"
   done
@@ -169,7 +172,7 @@ strip "$PKG/usr/lib$LIBDIRSUFFIX/$PKGNAM/$PG_VERSION"/bin/pg_config
 PG_EXTENSIONS=${PG_EXTENSIONS:-"pgcrypto ltree xml2 postgres_fdw file_fdw hstore citext"}
 
 if [ "$PG_EXTENSIONS" = "ALL" ]; then
-  cd "$TMP/$PKGNAM-$VERSION"/contrib
+  cd "$TMP/$PKGNAM-$VERSION/contrib"
   make all
   make install-strip DESTDIR="$PKG"
   cd -
@@ -218,45 +221,46 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 # Install PAM file
-install -Dm644 "$CWD/files/$PKGNAM".pam "$PKG/etc/pam.d/$PKGNAM"
+install -Dm644 "$CWD/files/$PKGNAM.pam" "$PKG/etc/pam.d/$PKGNAM"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a COPYRIGHT HISTORY README doc/KNOWN_BUGS doc/MISSING_FEATURES doc/TODO "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 sed "s|%PG_VERSION%|$PG_VERSION|g" \
-  "$CWD"/SLACKWARE.README > "$PKG/usr/doc/$PKGNAM-$VERSION"/README.SLACKWARE
+  "$CWD/SLACKWARE.README" > "$PKG/usr/doc/$PKGNAM-$VERSION/README.SLACKWARE"
 
 # base database directory
 # assumes you are using /var/lib/pgsql as a homedir for postgres user
-mkdir -p "$PKG/var/lib/pgsql/$PG_VERSION"/data
-chown -R postgres:postgres "$PKG"/var/lib/pgsql
-chmod 700 "$PKG"/var/lib/pgsql
+mkdir -p "$PKG/var/lib/pgsql/$PG_VERSION/data"
+chown -R postgres:postgres "$PKG/var/lib/pgsql"
+chmod 700 "$PKG/var/lib/pgsql"
 # permissions for DATADIR should be u=rwx (0700)
-chmod 700 "$PKG/var/lib/pgsql/$PG_VERSION"/data
+chmod 700 "$PKG/var/lib/pgsql/$PG_VERSION/data"
 
 # Install init script
-mkdir -p "$PKG"/etc/rc.d
+mkdir -p "$PKG/etc/rc.d"
 sed -e "s|%PG_VERSION%|$PG_VERSION|g" \
   -e "s|%LIBDIRSUFFIX%|${LIBDIRSUFFIX}|g" \
-  "$CWD/files/rc.$PKGNAM" > "$PKG/etc/rc.d/rc.$PKGNAM".new
+  "$CWD/files/rc.$PKGNAM" > "$PKG/etc/rc.d/rc.$PKGNAM.new"
 
 # Install logrotate script
-mkdir -p "$PKG"/etc/logrotate.d
+mkdir -p "$PKG/etc/logrotate.d"
 sed "s|%PG_VERSION%|$PG_VERSION|g" "$CWD/files/$PKGNAM".logrotate > "$PKG/etc/logrotate.d/$PKGNAM".new
 
 # Install setup script
-mkdir -p "$PKG"/var/log/setup
+mkdir -p "$PKG/var/log/setup"
 sed "s%@PG_VERSION@%$PG_VERSION%" "$CWD/files/setup.$PKGNAM" > "$PKG/var/log/setup/setup.$PKGNAM"
 chmod 755 "$PKG/var/log/setup/setup.$PKGNAM"
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 sed -e "s|%LIBDIRSUFFIX%|${LIBDIRSUFFIX}|g" \
   -e "s|%PG_VERSION%|$PG_VERSION|g" \
-  "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+  "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
