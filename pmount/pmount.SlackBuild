@@ -35,7 +35,7 @@ cd "$CWD" || exit
 
 PKGNAM=pmount
 VERSION=0.9.23
-BUILD=${BUILD:-11}
+BUILD=${BUILD:-12}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -63,6 +63,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -72,11 +75,15 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$VERSION"
-tar xvf "$CWD/$PKGNAM-$VERSION".tar.bz2
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.bz2"
 cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
-chmod -R u+w,go+r-w,a-s .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
 
 # Apply patches
 if compgen -G "$CWD/patches/*.patch" > /dev/null; then
@@ -87,7 +94,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -106,7 +113,7 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --enable-static=no \
   --disable-hal \
   --with-cryptsetup-prog=/usr/sbin/cryptsetup \
-  --build="$ARCH"-slackware-linux
+  --build="$ARCH-slackware-linux"
 
 make
 make install-strip DESTDIR="$PKG"
@@ -131,11 +138,11 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
 done || true
 
 # Give pmount/pumount suid bit.
-chown root.plugdev "$PKG"/usr/bin/pmount "$PKG"/usr/bin/pumount
-chmod 4750 "$PKG"/usr/bin/pmount "$PKG"/usr/bin/pumount
+chown root.plugdev "$PKG/usr/bin/pmount" "$PKG/usr/bin/pumount"
+chmod 4750 "$PKG/usr/bin/pmount" "$PKG/usr/bin/pumount"
 
 # Let's not clobber the config file
-mv "$PKG"/etc/pmount.allow "$PKG"/etc/pmount.allow.new
+mv "$PKG/etc/pmount.allow" "$PKG/etc/pmount.allow.new"
 
 # Compress manual pages, fix symlinks, and remove empty directories
 if [ -d "$PKG/usr/man" ]; then
@@ -152,15 +159,15 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS COPYING ChangeLog NEWS TODO README.devel "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
