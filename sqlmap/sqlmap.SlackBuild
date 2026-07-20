@@ -27,19 +27,18 @@
 
 set -euo pipefail
 
-cd $(dirname $0) ; CWD=$(pwd)
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
 
 PKGNAM=sqlmap
 VERSION=1.10.7
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-DOCFILES="README*"
-
-if [ -z ${ARCH:=""} ]; then
+if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -55,14 +54,12 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
   exit 0
 fi
 
-[ "$ARCH" = "x86_64" ] && LIBDIRSUFFIX="64" || LIBDIRSUFFIX=""
-
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PKGNAM-$VERSION
-tar xvf $CWD/$PKGNAM-$VERSION.tar.gz || tar xvf $CWD/v$VERSION.tar.gz
-cd $PKGNAM-$VERSION
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PKGNAM-$VERSION"
+tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz" || tar xvf "$CWD/v$VERSION.tar.gz"
+cd "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find . \
@@ -74,31 +71,30 @@ find . \
 python3 -m compileall .
 python3 -O -m compileall .
 
-mkdir -p $PKG/usr/share/$PKGNAM $PKG/etc $PKG/usr/bin $PKG/usr/doc/
+mkdir -p "$PKG/usr/share/$PKGNAM" "$PKG/etc" "$PKG/usr/bin" "$PKG/usr/doc/"
 
-cat << EOF > $PKG/usr/bin/$PKGNAM
+cat << EOF > "$PKG"/usr/bin/$PKGNAM
 #!/bin/bash
 cd /usr/share/$PKGNAM
 python3 sqlmap.py "\$@"
 EOF
-chmod 755 $PKG/usr/bin/$PKGNAM
+chmod 755 "$PKG/usr/bin/$PKGNAM"
 
-mv doc $PKG/usr/doc/$PKGNAM-$VERSION
-mv sqlmap.conf $PKG/etc/sqlmap.conf.new
-ln -sf /etc/sqlmap.conf $PKG/usr/share/$PKGNAM/sqlmap.conf
-cp -r * $PKG/usr/share/$PKGNAM
+mv doc "$PKG/usr/doc/$PKGNAM-$VERSION"
+mv sqlmap.conf "$PKG/etc/sqlmap.conf.new"
+ln -sf /etc/sqlmap.conf "$PKG/usr/share/$PKGNAM/sqlmap.conf"
+cp -r . "$PKG/usr/share/$PKGNAM"
 
-shopt -s nullglob
-cp -r $DOCFILES $PKG/usr/doc/$PKGNAM-$VERSION || true
-shopt -u nullglob
-cat $CWD/$PKGNAM.SlackBuild > $PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild
+cp -r README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-if [ -e $CWD/slack-required ]; then
-  cat $CWD/slack-required > $PKG/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
