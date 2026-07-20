@@ -31,7 +31,7 @@ cd "$CWD" || exit
 PKGNAM=qtcurve
 SRCVERSION=9293d7a4c582b1c1c0aac33a6eb921d655d0b28c
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -67,6 +67,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -75,7 +78,7 @@ fi
 mkdir -p "$PKG" "$TMP" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-$SRCVERSION"
-tar xvf "$CWD/$PKGNAM-$SRCVERSION".tar.bz2
+tar xvf "$CWD/$PKGNAM-$SRCVERSION.tar.bz2"
 cd "$PKGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -94,7 +97,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -105,7 +108,6 @@ fi
 [[ $ENABLE_QT5 == "YES" ]] && QT5="ON" || QT5="OFF"
 [[ $ENABLE_QT4 == "YES" ]] && QT4="ON" || QT4="OFF"
 [[ $ENABLE_KDE6 == "YES" ]] && KDE6="ON" || KDE6="OFF"
-[[ $ENABLE_KDE5 == "YES" ]] && KDE5="ON" || KDE5="OFF"
 
 mkdir build
 cd build
@@ -113,16 +115,16 @@ cmake \
   -Wno-dev \
   -DCMAKE_C_FLAGS:STRING="$SLKCFLAGS" \
   -DCMAKE_CXX_FLAGS:STRING="$SLKCFLAGS" \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DMAN_INSTALL_DIR=/usr/man \
-  -DSYSCONF_INSTALL_DIR=/etc \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DMAN_INSTALL_DIR="/usr/man" \
+  -DSYSCONF_INSTALL_DIR="/etc" \
   -DLIB_SUFFIX="$LIBDIRSUFFIX" \
-  -DBUILD_TESTING=OFF \
+  -DBUILD_TESTING="OFF" \
   -DENABLE_QT4="$QT4" \
   -DENABLE_QT6="$QT6" \
   -DQTC_QT6_ENABLE_KDE="$KDE6" \
   -DENABLE_QT5="$QT5" \
-  -DENABLE_GTK2=true \
+  -DENABLE_GTK2="true" \
   ..
 
 make VERBOSE=1
@@ -133,14 +135,19 @@ rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 cd ..
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done || true
 
 # Compress manual pages, fix symlinks, and remove empty directories
@@ -148,6 +155,9 @@ if [ -d "$PKG/usr/man" ]; then
   find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
   while read -r i; do
     TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
     ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
@@ -155,12 +165,13 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -r AUTHORS Bugs* COPYING README* ChangeLog.md README* TODO* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
