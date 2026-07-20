@@ -1,0 +1,12 @@
+diff -Naupr a/src/setup.h b/src/setup.h
+--- a/src/setup.h	2024-11-14 14:57:23.000000000 +0100
++++ b/src/setup.h	2026-07-20 18:20:20.409275542 +0200
+@@ -96,7 +96,7 @@ char *strchr (), *strrchr ();
+ 
+ 
+ #ifndef HAVE_STRCASECMP
+-int strcasecmp();
++int strcasecmp(const char *s1, const char *s2);
+ #endif
+ #ifndef HAVE_STRNCASECMP
+ int strncasecmp();
