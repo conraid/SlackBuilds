@@ -34,7 +34,7 @@ PRGNAM=rapidjson
 PKGNAM=${PRGNAM,,}
 SRCVERSION=1.1.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -62,6 +62,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -71,7 +74,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.gz || tar xvf "$CWD/v$SRCVERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/v$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -89,27 +92,27 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-find -name CMakeLists.txt | xargs sed -e 's|-Werror||' -i # Don't use -Werror
+find . -name CMakeLists.txt -print0 | xargs -0 sed -e 's|-Werror||' -i # Don't use -Werror
 
 mkdir -p build
 cd build
 cmake -Wno-dev \
   -DCMAKE_CXX_FLAGS:STRING="$SLKCFLAGS -DNDEBUG" \
-  -DCMAKE_BUILD_TYPE=None \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DDOC_INSTALL_DIR=/usr/doc/"$PKGNAM-$VERSION" \
-  -DLIB_INSTALL_DIR=/usr/lib"$LIBDIRSUFFIX" \
-  -DRAPIDJSON_HAS_STDSTRING=ON \
-  -DRAPIDJSON_BUILD_CXX11=ON \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DRAPIDJSON_BUILD_TESTS=OFF \
-  -DRAPIDJSON_BUILD_EXAMPLES=OFF \
+  -DCMAKE_BUILD_TYPE="None" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DDOC_INSTALL_DIR="/usr/doc/$PKGNAM-$VERSION" \
+  -DLIB_INSTALL_DIR="/usr/lib$LIBDIRSUFFIX" \
+  -DRAPIDJSON_HAS_STDSTRING="ON" \
+  -DRAPIDJSON_BUILD_CXX11="ON" \
+  -DCMAKE_POLICY_VERSION_MINIMUM="3.5" \
+  -DRAPIDJSON_BUILD_TESTS="OFF" \
+  -DRAPIDJSON_BUILD_EXAMPLES="OFF" \
   ..
 
 make
@@ -150,13 +153,13 @@ fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
