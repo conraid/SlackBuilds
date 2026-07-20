@@ -33,7 +33,7 @@ PRGNAM=quickgui
 PKGNAM=quickgui-bin
 SRCVERSION=1.2.10
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -66,7 +66,7 @@ cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 mkdir -p "$PRGNAM-$SRCVERSION"
 cd "$PRGNAM-$SRCVERSION"
-ar -x "$CWD"/"$PRGNAM-$VERSION"*.deb
+ar -x "$CWD/$PRGNAM-$VERSION"*.deb
 tar xvf data.tar.zst -C "$PKG"
 cd "$PKG"
 
@@ -94,11 +94,11 @@ find "$PKG" -type f -name "*.so*" | while read -r library; do
 done
 
 # Make symlink
-mkdir -p "$PKG"/usr/bin
-ln -s /usr/share/quickgui/quickgui "$PKG"/usr/bin/quickgui
+mkdir -p "$PKG/usr/bin"
+ln -s /usr/share/quickgui/quickgui "$PKG/usr/bin/quickgui"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD"/"$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION"/"$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
 mkdir -p "$PKG/install"
@@ -110,12 +110,12 @@ cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 # Resize upstream icons to match their directory size
 if command -v magick &> /dev/null; then
-  magick "$PKG"/usr/share/icons/hicolor/128x128/apps/quickgui.png -resize 128x128 "$PKG"/usr/share/icons/hicolor/128x128/apps/quickgui.png
-  magick "$PKG"/usr/share/icons/hicolor/256x256/apps/quickgui.png -resize 256x256 "$PKG"/usr/share/icons/hicolor/256x256/apps/quickgui.png
+  magick "$PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png" -resize 128x128 "$PKG/usr/share/icons/hicolor/128x128/apps/quickgui.png"
+  magick "$PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png" -resize 256x256 "$PKG/usr/share/icons/hicolor/256x256/apps/quickgui.png"
 fi
 
 # Fix quickgui.desktop validation errors
-if [ -f "$PKG"/usr/share/applications/quickgui.desktop ]; then
+if [ -f "$PKG/usr/share/applications/quickgui.desktop" ]; then
   sed -i 's/^Version=.*/Version=1.0/' "$PKG"/usr/share/applications/quickgui.desktop
   sed -i 's/^Categories=.*/Categories=System;/' "$PKG"/usr/share/applications/quickgui.desktop
 fi
