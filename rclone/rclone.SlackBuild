@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=rclone
 VERSION=1.74.4
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -56,20 +56,19 @@ fi
 
 if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
-  LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
-  LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
 else
   SLKCFLAGS="-O2"
-  LIBDIRSUFFIX=""
 fi
 
 rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PKGNAM-v$VERSION"
-tar xvf "$CWD/$PKGNAM-v$VERSION".tar.gz
+tar xvf "$CWD/$PKGNAM-v$VERSION.tar.gz"
 cd "$PKGNAM-v$VERSION"
 
 chown -R root:root .
@@ -97,15 +96,15 @@ export GOPROXY="https://proxy.golang.org,direct"
 export GOFLAGS="$MOD_STRATEGY -buildmode=pie -trimpath -modcacherw"
 LIB_LDFLAGS="-linkmode=external -s -w"
 
-mkdir -p "$PKG"/usr/bin
+mkdir -p "$PKG/usr/bin"
 go build -ldflags="$LIB_LDFLAGS" .
 
 ./rclone genautocomplete bash rclone.bash_completion
 ./rclone genautocomplete zsh rclone.zsh_completion
-install -Dsm755 rclone "$PKG"/usr/bin/rclone
-install -Dm644 rclone.bash_completion "$PKG"/usr/share/bash-completion/completions/rclone
-install -Dm644 rclone.zsh_completion "$PKG"/usr/share/zsh/site-functions/_rclone
-install -Dm644 rclone.1 "$PKG"/usr/man/man1/rclone.1
+install -Dsm755 rclone "$PKG/usr/bin/rclone"
+install -Dm644 rclone.bash_completion "$PKG/usr/share/bash-completion/completions/rclone"
+install -Dm644 rclone.zsh_completion "$PKG/usr/share/zsh/site-functions/_rclone"
+install -Dm644 rclone.1 "$PKG/usr/man/man1/rclone.1"
 
 # Compress manual pages, fix symlinks, and remove empty directories
 if [ -d "$PKG/usr/man" ]; then
@@ -121,14 +120,14 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -a *.html *.txt COPYING *.md VERSION "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cp -a ./*.html ./*.txt COPYING ./*.md VERSION "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
