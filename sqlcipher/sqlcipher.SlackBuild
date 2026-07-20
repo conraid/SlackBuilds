@@ -33,7 +33,7 @@ PRGNAM=sqlcipher
 PKGNAM=${PRGNAM,,}
 SRCVERSION=4.17.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -61,6 +61,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -70,7 +73,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
-tar xvf "$CWD/$PRGNAM-$SRCVERSION".tar.gz
+tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
 
 chown -R root:root .
@@ -88,45 +91,48 @@ if compgen -G "$CWD/patches/*.patch" >/dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done <"$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
 fi
 
-CXXCPP="-DSQLITE_ENABLE_COLUMN_METADATA=1 \
+CXXCPP='-DSQLITE_ENABLE_COLUMN_METADATA="1" \
     -DSQLITE_ENABLE_UNLOCK_NOTIFY \
-    -DSQLITE_ENABLE_DBSTAT_VTAB=1 \
-    -DSQLITE_ENABLE_FTS3_TOKENIZER=1 \
+    -DSQLITE_ENABLE_DBSTAT_VTAB="1" \
+    -DSQLITE_ENABLE_FTS3_TOKENIZER="1" \
     -DSQLITE_SECURE_DELETE \
     -DSQLITE_ENABLE_STMTVTAB \
-    -DSQLITE_MAX_VARIABLE_NUMBER=250000 \
-    -DSQLITE_MAX_EXPR_DEPTH=10000 \
+    -DSQLITE_MAX_VARIABLE_NUMBER="250000" \
+    -DSQLITE_MAX_EXPR_DEPTH="10000" \
     -DSQLITE_ENABLE_MATH_FUNCTIONS \
-    -DSQLITE_TEMP_STORE=2 \
-    -DHAVE_STDINT_H"
+    -DSQLITE_TEMP_STORE="2" \
+    -DHAVE_STDINT_H'
 
-CF="-DSQLITE_HAS_CODEC \
-    -DSQLITE_TEMP_STORE=2 \
+CF='-DSQLITE_HAS_CODEC \
+    -DSQLITE_TEMP_STORE="2" \
     -DSQLCIPHER_TEST \
-    -DSQLITE_EXTRA_INIT=sqlcipher_extra_init \
-    -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown"
+    -DSQLITE_EXTRA_INIT="sqlcipher_extra_init" \
+    -DSQLITE_EXTRA_SHUTDOWN="sqlcipher_extra_shutdown"'
+
+# Strip quotes and backslashes for configure, keeping originals for CMake sanitizer
+CF_CLEAN="${CF//[\'\\\"$'\n']/}"
+CXXCPP_CLEAN="${CXXCPP//[\'\\\"$'\n']/}"
 
 LDFLAGS="-L/usr/lib${LIBDIRSUFFIX} -lcrypto -Wl,-soname,libsqlcipher.so.0" \
-  CFLAGS="$SLKCFLAGS $CF" \
-  CXXFLAGS="$SLKCFLAGS $CXXCPP" \
-  CPPFLAGS="$SLKCFLAGS $CXXCPP" \
+  CFLAGS="${SLKCFLAGS} ${CF_CLEAN}" \
+  CXXFLAGS="${SLKCFLAGS} ${CXXCPP_CLEAN}" \
+  CPPFLAGS="${SLKCFLAGS} ${CXXCPP_CLEAN}" \
   ./configure \
   --prefix=/usr \
-  --libdir=/usr/lib"$LIBDIRSUFFIX" \
+  --libdir=/usr/lib${LIBDIRSUFFIX} \
   --includedir=/usr/include/sqlcipher \
   --mandir=/usr/man \
   --with-tempstore=yes \
-  --all \
-  --dll-basename=libsqlcipher \
+  --enable-all \
   --disable-static \
-  --host="$ARCH"-slackware-linux \
-  --build="$ARCH"-slackware-linux
+  --host="${ARCH}-slackware-linux" \
+  --build="${ARCH}-slackware-linux"
 
 make
 make DESTDIR="$PKG" install
@@ -136,18 +142,38 @@ make DESTDIR="$PKG" install
 # They recommend this way in this github issue
 # https://github.com/sqlcipher/sqlcipher/issues/488
 rename sqlite3 sqlcipher \
-  "$PKG"/usr/bin/* \
+  "$PKG/usr/bin"/* \
   "$PKG/usr/lib$LIBDIRSUFFIX"/* \
-  "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig/* \
-  "$PKG"/usr/man/man1/*
+  "$PKG/usr/lib$LIBDIRSUFFIX/pkgconfig"/* \
+  "$PKG/usr/man/man1"/*
+
+# Fix relative symlink targets
+find "$PKG/usr/lib${LIBDIRSUFFIX}" -maxdepth 1 -type l -print0 | while IFS= read -r -d '' link; do
+  target=$(readlink "$link")
+  newtarget=${target//sqlite3/sqlcipher}
+  if [ "$target" != "$newtarget" ]; then
+    ln -sf "$newtarget" "$link"
+  fi
+done
 
 # Fix TCL module: rename to match old package layout and fix soname
 TCL_DIR="$PKG/usr/lib${LIBDIRSUFFIX}/tcl8.6"
-SQLITE_TCL_DIR=$(ls -d "$TCL_DIR"/sqlite3.* 2>/dev/null | head -n 1)
+sqlite_tcl_paths=( "$TCL_DIR"/sqlite3.* )
+if [ -e "${sqlite_tcl_paths[0]}" ]; then
+  SQLITE_TCL_DIR="${sqlite_tcl_paths[0]}"
+else
+  SQLITE_TCL_DIR=""
+fi
+
 
 if [ "$SQLITE_TCL_DIR" != "" ]; then
   mv "$SQLITE_TCL_DIR" "$TCL_DIR/sqlitecipher"
-  SO_FILE=$(ls "$TCL_DIR"/sqlitecipher/libsqlite*.so* 2>/dev/null | head -n 1)
+  so_files=( "$TCL_DIR/sqlitecipher"/libsqlite*.so* )
+  if [ -e "${so_files[0]}" ]; then
+    SO_FILE="${so_files[0]}"
+  else
+    SO_FILE=""
+  fi
   if [ "$SO_FILE" != "" ]; then
     mv "$SO_FILE" "$TCL_DIR/sqlitecipher/libtclsqlite3.so"
   fi
@@ -188,15 +214,15 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -a LICENSE *.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cp -a LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
