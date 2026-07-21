@@ -1,0 +1,23 @@
+diff -Naupr a/src/proctree.h b/src/proctree.h
+--- a/src/proctree.h	2018-04-11 08:10:50.000000000 +0200
++++ b/src/proctree.h	2026-07-21 17:09:59.872429055 +0200
+@@ -19,7 +19,6 @@ struct proc_t {
+ };
+ 
+ int update_tree(void del(void*));
+-int update_tree();
+ struct proc_t* find_by_pid(int pid);
+ struct proc_t* tree_start(int root, int start);
+ struct proc_t* tree_next();
+diff -Naupr a/src/whowatch.h b/src/whowatch.h
+--- a/src/whowatch.h	2018-04-11 08:10:50.000000000 +0200
++++ b/src/whowatch.h	2026-07-21 17:07:52.664143795 +0200
+@@ -164,7 +164,7 @@ void curses_init();
+ void curses_end();
+ 
+ /* proctree.c */
+-int update_tree();
++int update_tree(void (*)(void*));
+ 
+ /* plist.c */
+ void delete_tree_line(void *line);
