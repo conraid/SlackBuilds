@@ -33,7 +33,7 @@ PRGNAM=weasis
 PKGNAM=weasis-bin
 SRCVERSION=4.7.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -56,7 +56,6 @@ if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
 fi
 
 if [ "$ARCH" = "x86_64" ]; then
-  LIBDIRSUFFIX="64"
   DEBARCH="amd64"
 else
   echo "This platform is not supported"
@@ -70,7 +69,7 @@ rm -rf "$PRGNAM-$SRCVERSION"
 mkdir -p "$PRGNAM-$SRCVERSION"
 cd "$PRGNAM-$SRCVERSION"
 
-ar -x "$CWD/${PRGNAM}_$SRCVERSION-1_$DEBARCH".deb
+ar -x "$CWD/${PRGNAM}_$SRCVERSION-1_$DEBARCH.deb"
 tar --zstd -f data.tar.zst -xC "$PKG"
 
 cd "$PKG"
@@ -112,26 +111,26 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
-cp "$PKG/opt/$PRGNAM"/share/doc/copyright "$PKG/usr/doc/$PKGNAM-$VERSION"
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+cp "$PKG/opt/$PRGNAM/share/doc/copyright" "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 mkdir -p "$PKG/usr/bin"
 ln -s "/opt/$PRGNAM/bin/Weasis" "$PKG/usr/bin/weasis"
 ln -s "/opt/$PRGNAM/bin/Dicomizer" "$PKG/usr/bin/dicomizer"
 
 # Add a desktop file
-install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM"-Weasis.desktop "$PKG"/usr/share/applications/Weasis.desktop
-install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM"-Dicomizer.desktop "$PKG"/usr/share/applications/Dicomizer.desktop
+install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM-Weasis.desktop" "$PKG/usr/share/applications/Weasis.desktop"
+install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM-Dicomizer.desktop" "$PKG/usr/share/applications/Dicomizer.desktop"
 
 # Add an icon
-install -Dm644 "$PKG/opt/$PRGNAM"/lib/Weasis.png "$PKG"/usr/share/pixmaps/Weasis.png
+install -Dm644 "$PKG/opt/$PRGNAM/lib/Weasis.png" "$PKG/usr/share/pixmaps/Weasis.png"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
