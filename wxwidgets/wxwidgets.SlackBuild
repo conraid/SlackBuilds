@@ -29,9 +29,9 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PRGNAM=wxWidgets
-PKGNAM=$(echo "$PRGNAM" | tr [:upper:] [:lower:])
+PKGNAM=${PRGNAM,,}
 VERSION=3.2.11
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -59,6 +59,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -68,7 +71,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$VERSION"
-tar xvf "$CWD/$PRGNAM-$VERSION".tar.bz2
+tar xvf "$CWD/$PRGNAM-$VERSION.tar.bz2"
 cd "$PRGNAM-$VERSION"
 
 chown -R root:root .
@@ -79,8 +82,8 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Apply patches
-if [ -e "$CWD"/patches ]; then
-  for PATCH in "$CWD"/patches/*.patch; do
+if [ -e "$CWD/patches" ]; then
+  for PATCH in "$CWD/patches"/*.patch; do
     patch -p1 -i "$PATCH"
   done
 fi
@@ -88,27 +91,27 @@ fi
 cmake -B build-qt5 \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DCMAKE_INSTALL_DOCDIR=/usr/doc/"$PKGNAM-$VERSION" \
-  -DCMAKE_INSTALL_LIBDIR=lib"$LIBDIRSUFFIX" \
-  -DCMAKE_INSTALL_MANDIR=/usr/man \
-  -DwxBUILD_TOOLKIT=qt \
-  -DwxUSE_REGEX=sys \
-  -DwxUSE_ZLIB=sys \
-  -DwxUSE_EXPAT=sys \
-  -DwxUSE_LIBJPEG=sys \
-  -DwxUSE_LIBPNG=sys \
-  -DwxUSE_LIBTIFF=sys \
-  -DwxUSE_LIBLZMA=sys \
-  -DwxUSE_NANOSVG=sys \
-  -DwxUSE_LIBMSPACK=ON \
-  -DwxUSE_PRIVATE_FONTS=ON \
-  -DwxUSE_OPENGL=ON \
-  -DwxUSE_GTKPRINT=ON \
-  -DwxUSE_HOTKEY=ON \
-  -DwxUSE_UNICODE=ON \
-  -DwxUSE_WEBREQUEST=ON \
+  -DCMAKE_BUILD_TYPE="Release" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DCMAKE_INSTALL_DOCDIR="/usr/doc/$PKGNAM-$VERSION" \
+  -DCMAKE_INSTALL_LIBDIR="lib$LIBDIRSUFFIX" \
+  -DCMAKE_INSTALL_MANDIR="/usr/man" \
+  -DwxBUILD_TOOLKIT="qt" \
+  -DwxUSE_REGEX="sys" \
+  -DwxUSE_ZLIB="sys" \
+  -DwxUSE_EXPAT="sys" \
+  -DwxUSE_LIBJPEG="sys" \
+  -DwxUSE_LIBPNG="sys" \
+  -DwxUSE_LIBTIFF="sys" \
+  -DwxUSE_LIBLZMA="sys" \
+  -DwxUSE_NANOSVG="sys" \
+  -DwxUSE_LIBMSPACK="ON" \
+  -DwxUSE_PRIVATE_FONTS="ON" \
+  -DwxUSE_OPENGL="ON" \
+  -DwxUSE_GTKPRINT="ON" \
+  -DwxUSE_HOTKEY="ON" \
+  -DwxUSE_UNICODE="ON" \
+  -DwxUSE_WEBREQUEST="ON" \
   -Wno-dev
 
 cmake --build build-qt5
@@ -120,29 +123,29 @@ rm -f "$PKG/usr/bin/wx-config"
 cmake -B build-gtk3 \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DCMAKE_INSTALL_DOCDIR=/usr/doc/"$PKGNAM-$VERSION" \
-  -DCMAKE_INSTALL_LIBDIR=lib"$LIBDIRSUFFIX" \
-  -DCMAKE_INSTALL_MANDIR=/usr/man \
-  -DwxBUILD_TOOLKIT=gtk3 \
-  -DwxUSE_REGEX=sys \
-  -DwxUSE_ZLIB=sys \
-  -DwxUSE_EXPAT=sys \
-  -DwxUSE_LIBJPEG=sys \
-  -DwxUSE_LIBPNG=sys \
-  -DwxUSE_LIBTIFF=sys \
-  -DwxUSE_LIBLZMA=sys \
-  -DwxUSE_NANOSVG=sys \
-  -DwxUSE_LIBMSPACK=ON \
-  -DwxUSE_PRIVATE_FONTS=ON \
-  -DwxUSE_OPENGL=ON \
-  -DwxUSE_GTKPRINT=ON \
-  -DwxUSE_HOTKEY=ON \
-  -DwxUSE_UNICODE=ON \
-  -DwxUSE_WEBVIEW_WEBKIT=ON \
-  -DwxUSE_WEBVIEW=ON \
-  -DwxUSE_WEBREQUEST=ON \
+  -DCMAKE_BUILD_TYPE="Release" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DCMAKE_INSTALL_DOCDIR="/usr/doc/$PKGNAM-$VERSION" \
+  -DCMAKE_INSTALL_LIBDIR="lib$LIBDIRSUFFIX" \
+  -DCMAKE_INSTALL_MANDIR="/usr/man" \
+  -DwxBUILD_TOOLKIT="gtk3" \
+  -DwxUSE_REGEX="sys" \
+  -DwxUSE_ZLIB="sys" \
+  -DwxUSE_EXPAT="sys" \
+  -DwxUSE_LIBJPEG="sys" \
+  -DwxUSE_LIBPNG="sys" \
+  -DwxUSE_LIBTIFF="sys" \
+  -DwxUSE_LIBLZMA="sys" \
+  -DwxUSE_NANOSVG="sys" \
+  -DwxUSE_LIBMSPACK="ON" \
+  -DwxUSE_PRIVATE_FONTS="ON" \
+  -DwxUSE_OPENGL="ON" \
+  -DwxUSE_GTKPRINT="ON" \
+  -DwxUSE_HOTKEY="ON" \
+  -DwxUSE_UNICODE="ON" \
+  -DwxUSE_WEBVIEW_WEBKIT="ON" \
+  -DwxUSE_WEBVIEW="ON" \
+  -DwxUSE_WEBREQUEST="ON" \
   -Wno-dev
 
 cmake --build build-gtk3
@@ -154,9 +157,9 @@ rm -f "$PKG/usr/bin/wx-config"
 # Fix wx-config symlinks natively
 (
   cd "$PKG/usr/bin"
-  ln -sf ../lib"$LIBDIRSUFFIX"/wx/config/qt-unicode-3.2 wx-config-qt5
-  ln -sf ../lib"$LIBDIRSUFFIX"/wx/config/gtk3-unicode-3.2 wx-config-gtk3
-  ln -sf ../lib"$LIBDIRSUFFIX"/wx/config/gtk3-unicode-3.2 wx-config
+  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/qt-unicode-3.2" wx-config-qt5
+  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/gtk3-unicode-3.2" wx-config-gtk3
+  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/gtk3-unicode-3.2" wx-config
 )
 
 # Don't ship .la files:
@@ -198,10 +201,10 @@ cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuil
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
