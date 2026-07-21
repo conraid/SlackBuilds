@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PRGNAM=webkitgtk
 PKGNAM=webkit2gtk4.1
 VERSION=2.52.5
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -63,6 +63,9 @@ if [ "$ARCH" = "i686" ]; then
 elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
   LIBDIRSUFFIX=""
@@ -72,7 +75,7 @@ rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
 rm -rf "$PRGNAM-$VERSION"
-tar xvf "$CWD/$PRGNAM-$VERSION".tar.xz
+tar xvf "$CWD/$PRGNAM-$VERSION.tar.xz"
 cd "$PRGNAM-$VERSION"
 
 chown -R root:root .
@@ -90,7 +93,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
       patch -p1 -i "$CWD/patches/$PATCH"
     done < "$CWD/patches/series"
   else
-    for PATCH in "$CWD"/patches/*.patch; do
+    for PATCH in "$CWD/patches"/*.patch; do
       patch -p1 -i "$PATCH"
     done
   fi
@@ -101,26 +104,26 @@ export CC=clang CXX=clang++
 mkdir -p build
 cd build
 cmake -Wno-dev \
-  -DPORT=GTK \
+  -DPORT="GTK" \
   -GNinja \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -g0 -fcf-protection=none" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -g0 -fcf-protection=none" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr \
-  -DLIB_INSTALL_DIR=/usr/lib"$LIBDIRSUFFIX" \
-  -DLIBEXEC_INSTALL_DIR=/usr/lib"$LIBDIRSUFFIX"/webkit2gtk-4.1 \
-  -DENABLE_MINIBROWSER=ON \
-  -DUSE_GTK4=OFF \
-  -DENABLE_JOURNALD_LOG=OFF \
-  -DENABLE_INTROSPECTION=ON \
-  -DUSE_JPEGXL=ON \
-  -DUSE_AVIF=ON \
-  -DUSE_LIBBACKTRACE=OFF \
-  -DUSE_SYSTEM_SYSPROF_CAPTURE=NO \
-  -DUSE_FLITE=OFF \
-  -DENABLE_SPEECH_SYNTHESIS=OFF \
-  -DENABLE_DOCUMENTATION=OFF \
-  -DUSE_GSTREAMER_WEBRTC=ON \
+  -DCMAKE_BUILD_TYPE="Release" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DLIB_INSTALL_DIR="/usr/lib$LIBDIRSUFFIX" \
+  -DLIBEXEC_INSTALL_DIR="/usr/lib$LIBDIRSUFFIX/webkit2gtk-4.1" \
+  -DENABLE_MINIBROWSER="ON" \
+  -DUSE_GTK4="OFF" \
+  -DENABLE_JOURNALD_LOG="OFF" \
+  -DENABLE_INTROSPECTION="ON" \
+  -DUSE_JPEGXL="ON" \
+  -DUSE_AVIF="ON" \
+  -DUSE_LIBBACKTRACE="OFF" \
+  -DUSE_SYSTEM_SYSPROF_CAPTURE="NO" \
+  -DUSE_FLITE="OFF" \
+  -DENABLE_SPEECH_SYNTHESIS="OFF" \
+  -DENABLE_DOCUMENTATION="OFF" \
+  -DUSE_GSTREAMER_WEBRTC="ON" \
   ..
 
 # The build might crash on high specs machines because ninja eat all
@@ -167,14 +170,14 @@ mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -r NEWS "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
 cd "$PKG"
