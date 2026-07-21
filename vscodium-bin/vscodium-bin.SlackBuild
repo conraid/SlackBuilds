@@ -33,7 +33,7 @@ SRCNAM=VSCodium
 PRGNAM=codium
 PKGNAM=vscodium-bin
 VERSION=1.126.04524
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -68,7 +68,7 @@ cd "$TMP"
 rm -rf "$SRCNAM-$VERSION"
 mkdir "$SRCNAM-$VERSION"
 cd "$SRCNAM-$VERSION"
-tar xvf "$CWD/$SRCNAM-linux-$ARCHTAR-$VERSION".tar.gz
+tar xvf "$CWD/$SRCNAM-linux-$ARCHTAR-$VERSION.tar.gz"
 
 chown -R root:root .
 find -L . \
@@ -77,11 +77,11 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG"/usr/bin
-cp -r * "$PKG/usr/share/$PRGNAM"
+mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
+cp -r . "$PKG/usr/share/$PRGNAM"
 
 # Removed files to other architectures
-rm -rf "$PKG/usr/share/$PRGNAM"/resources/app/node_modules/@microsoft/mxc-sdk/bin/arm64/
+rm -rf "$PKG/usr/share/$PRGNAM/resources/app/node_modules/"@microsoft/mxc-sdk/bin/arm64/
 
 # Make node binaries executable
 find "$PKG/usr/share/$PRGNAM" -type f -name "*.node" -exec chmod 755 {} +
@@ -102,8 +102,8 @@ find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
-install -Dm644 "$CWD/files/$PRGNAM".desktop -t "$PKG"/usr/share/applications
-install -Dm644 "$PKG/usr/share/$PRGNAM"/resources/app/resources/linux/code.png -t "$PKG"/usr/share/icons/hicolor/1024x1024/apps
+install -Dm644 "$CWD/files/$PRGNAM.desktop" -t "$PKG/usr/share/applications"
+install -Dm644 "$PKG/usr/share/$PRGNAM/resources/app/resources/linux/code.png" -t "$PKG/usr/share/icons/hicolor/1024x1024/apps"
 
 ln -s /usr/share/"$PRGNAM/bin/$PRGNAM" "$PKG/usr/bin/$PRGNAM"
 
@@ -112,14 +112,15 @@ install -Dm644 resources/completions/bash/"$PRGNAM" "$PKG/usr/share/bash-complet
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp resources/app/LICENSE.txt "$PKG/usr/doc/$PKGNAM-$VERSION"
-cat "$CWD/$PKGNAM".SlackBuild > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM".SlackBuild
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG"/install
-cat "$CWD"/slack-desc > "$PKG"/install/slack-desc
-if [ -e "$CWD"/slack-required ]; then
-  cat "$CWD"/slack-required > "$PKG"/install/slack-required
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
-cat "$CWD"/doinst.sh > "$PKG"/install/doinst.sh
+cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
