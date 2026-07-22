@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PRGNAM=ladspa_sdk
 PKGNAM=${PRGNAM//_/-}
 VERSION=1.17
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -135,11 +135,11 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/etc/profile.d/"
-cat << EOF > "$PKG"/etc/profile.d/ladspa.csh.new
+cat << EOF > "$PKG/etc/profile.d/ladspa.csh.new"
 #!/bin/csh
 setenv LADSPA_PATH /usr/lib${LIBDIRSUFFIX}/ladspa
 EOF
-cat << EOF > "$PKG"/etc/profile.d/ladspa.sh.new
+cat << EOF > "$PKG/etc/profile.d/ladspa.sh.new"
 #!/bin/bash
 export LADSPA_PATH=/usr/lib${LIBDIRSUFFIX}/ladspa
 EOF
