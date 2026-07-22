@@ -34,7 +34,7 @@ PRGNAM=absl_py
 PKGNAM=python-absl
 SRCVERSION=2.5.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -75,7 +75,7 @@ CFLAGS="$SLKCFLAGS" python3 -m pip install --root="$PKG" "$CWD/$PRGNAM-$VERSION.
 for LIBDIR in lib64 lib; do
   [ -d "$PKG/usr/$LIBDIR" ] || continue
   PYDIR=$(find "$PKG/usr/$LIBDIR" -maxdepth 1 -type d -name 'python3.*' -printf '%f\n' | head -n1)
-  [ -z "$PYDIR" ] && continue
+  [ "$PYDIR" = "" ] && continue
 
   find "$PKG/usr/$LIBDIR/$PYDIR" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null
   find "$PKG/usr/$LIBDIR/$PYDIR" -name '*.pyc' -delete
