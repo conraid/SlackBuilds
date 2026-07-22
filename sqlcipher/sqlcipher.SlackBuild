@@ -33,7 +33,7 @@ PRGNAM=sqlcipher
 PKGNAM=${PRGNAM,,}
 SRCVERSION=4.17.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -125,7 +125,7 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX} -lcrypto -Wl,-soname,libsqlcipher.so.0" \
   CPPFLAGS="${SLKCFLAGS} ${CXXCPP_CLEAN}" \
   ./configure \
   --prefix=/usr \
-  --libdir=/usr/lib${LIBDIRSUFFIX} \
+  --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --includedir=/usr/include/sqlcipher \
   --mandir=/usr/man \
   --with-tempstore=yes \
@@ -164,7 +164,6 @@ if [ -e "${sqlite_tcl_paths[0]}" ]; then
 else
   SQLITE_TCL_DIR=""
 fi
-
 
 if [ "$SQLITE_TCL_DIR" != "" ]; then
   mv "$SQLITE_TCL_DIR" "$TCL_DIR/sqlitecipher"
