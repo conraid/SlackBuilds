@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=gstreamermm
 VERSION=1.10.0
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-7}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -61,7 +61,7 @@ elif [ "$ARCH" = "x86_64" ]; then
   SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC"
+  SLKCFLAGS="-O2 -fPIC"
   LIBDIRSUFFIX="64"
 else
   SLKCFLAGS="-O2"
@@ -102,6 +102,7 @@ fi
 sed -i 's/1\.15/1.18/g' aclocal.m4 configure
 
 # Fix the formatting error in configure.ac
+# shellcheck disable=SC2016
 sed -i '/enable_unittests=\$have_gtest)/ { s/enable_unittests=\$have_gtest)/enable_unittests=\$have_gtest])/; n; s/^\s*])$/)/; }' configure.ac
 
 NOCONFIGURE=1 ./autogen.sh
