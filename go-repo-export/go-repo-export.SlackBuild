@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=cookbook
 PKGNAM=go-repo-export
-SRCVERSION=fd7426864cfc326cda0b09deb7b465c0ff35e180
+SRCVERSION=8eac4b8632a5d128b1df550780a5e2ab30377350
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -44,7 +44,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
