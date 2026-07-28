@@ -31,8 +31,8 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=yara
-VERSION=4.5.5
-BUILD=${BUILD:-5}
+VERSION=4.5.8
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +42,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -84,9 +84,9 @@ find -L . \
 
 autoreconf -fi
 LDFLAGS="-L/usr/lib$LIBDIRSUFFIX" \
-CFLAGS="$SLKCFLAGS" \
-CXXFLAGS="$SLKCFLAGS" \
-./configure \
+  CFLAGS="$SLKCFLAGS" \
+  CXXFLAGS="$SLKCFLAGS" \
+  ./configure \
   --prefix=/usr \
   --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --sysconfdir=/etc \
