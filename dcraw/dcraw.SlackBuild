@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=dcraw
 VERSION=9.28.0
-BUILD=${BUILD:-8}
+BUILD=${BUILD:-9}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -57,7 +57,7 @@ fi
 if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
 elif [ "$ARCH" = "aarch64" ]; then
   SLKCFLAGS="-O2 -fPIC"
 else
@@ -82,7 +82,8 @@ find . \
 # This completely bypasses any automatic quoting formatting tools
 QUOTE=$(printf '\042')
 
-echo "$SLKCFLAGS" | xargs gcc \
+# shellcheck disable=SC2086
+gcc $SLKCFLAGS \
   -o dcraw dcraw.c \
   -lm -ljpeg -llcms2 -lpng -ltiff -ljasper \
   -DLOCALEDIR="${QUOTE}/usr/share/locale/${QUOTE}"
