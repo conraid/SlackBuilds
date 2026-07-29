@@ -31,7 +31,7 @@ cd "$CWD" || exit
 PRGNAM=wxWidgets
 PKGNAM=${PRGNAM,,}
 VERSION=3.2.11
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -104,7 +104,7 @@ cmake -B build-qt5 \
   -DwxUSE_LIBPNG="sys" \
   -DwxUSE_LIBTIFF="sys" \
   -DwxUSE_LIBLZMA="sys" \
-  -DwxUSE_NANOSVG="sys" \
+  -DwxUSE_NANOSVG="builtin" \
   -DwxUSE_LIBMSPACK="ON" \
   -DwxUSE_PRIVATE_FONTS="ON" \
   -DwxUSE_OPENGL="ON" \
@@ -136,7 +136,7 @@ cmake -B build-gtk3 \
   -DwxUSE_LIBPNG="sys" \
   -DwxUSE_LIBTIFF="sys" \
   -DwxUSE_LIBLZMA="sys" \
-  -DwxUSE_NANOSVG="sys" \
+  -DwxUSE_NANOSVG="builtin" \
   -DwxUSE_LIBMSPACK="ON" \
   -DwxUSE_PRIVATE_FONTS="ON" \
   -DwxUSE_OPENGL="ON" \
@@ -164,6 +164,9 @@ rm -f "$PKG/usr/bin/wx-config"
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+
+# Install wxwin.m4
+install -Dm644 "wxwin.m4" -t "$PKG/usr/share/aclocal"
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
