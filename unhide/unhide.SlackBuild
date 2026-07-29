@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PKGNAM=unhide
 VERSION=20130526
-BUILD=${BUILD:-8}
+BUILD=${BUILD:-9}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -78,10 +78,15 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-echo "$SLKCFLAGS" | xargs gcc -Wall --static -pthread unhide-linux*.c unhide-output.c -o unhide
-echo "$SLKCFLAGS" | xargs gcc -Wall --static unhide_rb.c -o unhide_rb
-echo "$SLKCFLAGS" | xargs gcc -Wall --static unhide-posix.c -o unhide-posix
-echo "$SLKCFLAGS" | xargs gcc -Wall --static unhide-tcp.c unhide-tcp-fast.c unhide-output.c -o unhide-tcp
+# shellcheck disable=SC2086
+build_unhide() {
+  gcc $SLKCFLAGS -Wall --static -pthread unhide-linux*.c unhide-output.c -o unhide
+  gcc $SLKCFLAGS -Wall --static unhide_rb.c -o unhide_rb
+  gcc $SLKCFLAGS -Wall --static unhide-posix.c -o unhide-posix
+  gcc $SLKCFLAGS -Wall --static unhide-tcp.c unhide-tcp-fast.c unhide-output.c -o unhide-tcp
+}
+
+build_unhide
 
 for BIN in unhide unhide-posix unhide_rb unhide-tcp; do
   install -Dsm755 "$BIN" "$PKG/usr/bin/$BIN"
