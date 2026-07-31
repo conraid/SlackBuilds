@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=cli
 PKGNAM=github-cli
-SRCVERSION=2.96.0
+SRCVERSION=2.97.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-4}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -60,7 +60,7 @@ if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
   SLKCFLAGS="-O2 -fPIC"
@@ -109,7 +109,7 @@ export GOPATH="$TMP/$PRGNAM/$SRCVERSION"
 make GH_VERSION="v$VERSION" bin/gh manpages
 
 install -Dm755 bin/gh "$PKG/usr/bin/gh"
-cp -r share/man "$PKG/usr"
+cp -R share/man "$PKG/usr"
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
@@ -147,7 +147,7 @@ bin/gh completion -s bash | install -Dm644 /dev/stdin "$PKG/usr/share/bash-compl
 bin/gh completion -s zsh | install -Dm644 /dev/stdin "$PKG/usr/share/zsh/site-functions/_gh"
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cp -R LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
