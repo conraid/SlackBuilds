@@ -31,9 +31,9 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=nikto
-SRCVERSION=2.6.0
+SRCVERSION=2.6.1
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -80,7 +80,7 @@ DOCDIR=/usr/share/nikto/docs			# Location of docs dir\
 \
 ' program/nikto.conf.default > "$PKG/etc/nikto.conf.new"
 
-cp -r program/* "$PKG/usr/share/nikto/"
+cp -R program/* "$PKG/usr/share/nikto/"
 install -Dm755 "$CWD/files/nikto.sh" "$PKG/usr/bin/nikto"
 install -Dm644 documentation/nikto.1 "$PKG/usr/man/man1/nikto.1"
 
