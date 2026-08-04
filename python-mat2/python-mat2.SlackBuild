@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=mat2
 PKGNAM=${PRGNAM,,} PKGNAM=python-${PKGNAM//_/-}
-SRCVERSION=0.14.0
+SRCVERSION=0.15.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -85,8 +85,8 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-# fix man path
-sed -i "s|share/man|man|g" setup.py
+# Fix man path
+sed -i "s|share/man|man|g" pyproject.toml
 
 python3 -m build --wheel --no-isolation
 python3 -m installer --destdir "$PKG" dist/*.whl
