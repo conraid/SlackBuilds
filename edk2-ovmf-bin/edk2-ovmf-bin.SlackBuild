@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=edk2-ovmf
 PKGNAM="$PRGNAM-bin"
-SRCVERSION=20260508-10.fc45
+SRCVERSION=20260508-11.fc45
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -76,10 +76,10 @@ find -L . \
   -o -perm 440 -o -perm 400 \) -exec chmod 644 {} \;
 
 mkdir -p "$PKG/usr/share"
-cp -r usr/share/edk2/ovmf "$PKG/usr/share/edk2-ovmf-x64"
+cp -R usr/share/edk2/ovmf "$PKG/usr/share/edk2-ovmf-x64"
 
 # Firmware-loading specifications; the files do not conflict with Qemu.
-cp -r usr/share/qemu "$PKG/usr/share/qemu"
+cp -R usr/share/qemu "$PKG/usr/share/qemu"
 sed -i 's|edk2/ovmf|edk2-ovmf-x64|g' "$PKG"/usr/share/qemu/firmware/*x64*
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
