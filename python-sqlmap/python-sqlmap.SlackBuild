@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=sqlmap
 PKGNAM=python-sqlmap
-VERSION=1.10.7
+VERSION=1.10.8
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -84,9 +84,9 @@ chmod 755 "$PKG/usr/bin/$PRGNAM"
 mv doc "$PKG/usr/doc/$PKGNAM-$VERSION"
 mv sqlmap.conf "$PKG/etc/sqlmap.conf.new"
 ln -sf /etc/sqlmap.conf "$PKG/usr/share/$PRGNAM/sqlmap.conf"
-cp -r . "$PKG/usr/share/$PRGNAM"
+cp -R . "$PKG/usr/share/$PRGNAM"
 
-cp -r README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cp -R README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
