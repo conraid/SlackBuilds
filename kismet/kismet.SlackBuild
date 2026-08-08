@@ -41,7 +41,7 @@ cd "$CWD" || exit
 PKGNAM=kismet
 SRCVERSION=2025-09-R1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-28}
+BUILD=${BUILD:-29}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -123,11 +123,13 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --mandir=/usr/man \
   --infodir=/usr/info \
   --docdir=/usr/doc/"$PKGNAM-$VERSION" \
-  --disable-mosquitto \
+  --enable-mosquitto \
+  --disable-ubertooth \
   --enable-protobuf \
   --enable-wifi-coconut \
   --with-suidgroup=234 \
   --enable-python-tools \
+  --enable-require-pcre2 \
   --build="$ARCH-slackware-linux"
 
 make all plugins
