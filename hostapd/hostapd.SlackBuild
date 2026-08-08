@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=hostapd
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.11
+SRCVERSION=2.12
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -60,7 +60,7 @@ if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
   SLKCFLAGS="-O2 -fPIC"
@@ -158,7 +158,7 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r CONTRIBUTIONS COPYING README hostapd/hostapd.sim_db hostapd/wired.conf hostapd/hlr_auc_gw.txt hostapd/hlr_auc_gw.milenage_db "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cp -R CONTRIBUTIONS COPYING README hostapd/hostapd.sim_db hostapd/wired.conf hostapd/hlr_auc_gw.txt hostapd/hlr_auc_gw.milenage_db "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
