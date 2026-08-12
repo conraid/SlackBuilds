@@ -129,5 +129,9 @@ if [ -f "$CWD/doinst.sh" ]; then
   cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
 
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
+fi
+
 cd "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
