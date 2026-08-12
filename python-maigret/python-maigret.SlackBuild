@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=maigret
 PKGNAM=python-${PRGNAM,,}
-SRCVERSION=0.6.3
+SRCVERSION=0.6.4
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -118,7 +118,7 @@ if [ -d "$PKG/usr/man" ]; then
 fi
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r LICENSE ./*.md ./*.rst "$PKG/usr/doc/$PKGNAM-$VERSION" 2> /dev/null || true
+cp -R LICENSE ./*.md ./*.rst "$PKG/usr/doc/$PKGNAM-$VERSION" 2> /dev/null || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
