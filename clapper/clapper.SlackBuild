@@ -34,7 +34,7 @@ PRGNAM=clapper
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.10.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -44,7 +44,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -60,7 +60,7 @@ if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
   LIBDIRSUFFIX=""
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
   LIBDIRSUFFIX="64"
 elif [ "$ARCH" = "aarch64" ]; then
   SLKCFLAGS="-O2 -fPIC"
@@ -99,6 +99,8 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
+# Add GStreamer plugin directory to RUNPATH for internal library resolution
+export LDFLAGS="-Wl,-rpath,/usr/lib64/gstreamer-1.0"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
 mkdir meson-build
@@ -135,9 +137,9 @@ meson setup \
   -D glimporter=enabled \
   -D gluploader=enabled \
   -D rawimporter=enabled \
-   ..
-  # In the new git versions, the option pipeline-preview=enabled was added.
-  # server requires microdns.
+  ..
+# In the new git versions, the option pipeline-preview=enabled was added.
+# server requires microdns.
 
 ninja
 DESTDIR=$PKG ninja install
