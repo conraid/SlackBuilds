@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=vstudio
 PKGNAM=valentina-studio-bin
-VERSION=17.5.3
+VERSION=18.0.1
 MAJVER=$(echo "$VERSION" | cut -d. -f1)
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -106,8 +106,7 @@ find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | wh
 done
 
 # Force aggressive stripping on stubborn VStudio embedded python libraries
-strip --strip-all "$PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.13.so.1.0"
-strip --strip-all "$PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/libpython3.so"
+find "$PKG/usr/share/vstudio/vcomponents/vextensions/python3/lib/" -type f \( -name "*.so*" -o -perm -111 \) -exec strip --strip-all {} + 2>/dev/null || true
 
 # Fix permissions for all shared objects (.so)
 find "$PKG" -type f -name "*.so*" | while read -r library; do
