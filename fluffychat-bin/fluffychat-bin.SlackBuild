@@ -34,7 +34,7 @@ PRGNAM=fluffychat
 PKGNAM="${PRGNAM,,}-bin"
 SRCVERSION=2.9.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -75,14 +75,19 @@ find . \
   -exec chmod 644 {} \;
 
 # Stripping ELF binaries and libraries
-find "$PKG" -type f -exec file {} + | grep -E "ELF|archive" | cut -f 1 -d : | while read -r binary ; do
-  if file "$binary" | grep -q "shared object"; then
-    strip --strip-unneeded "$binary" 2>/dev/null || true
-  elif file "$binary" | grep -q "archive"; then
-    strip -g "$binary" 2>/dev/null || true
-  else
-    strip --strip-all "$binary" 2>/dev/null || true
-  fi
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
 done
 
 # Fix permissions for all shared objects (.so)
@@ -91,7 +96,7 @@ find "$PKG" -type f -name "*.so*" | while read -r library; do
 done
 
 # Remove RPATH/RUNPATH from ELF binaries to avoid warnings
-find "$PKG" -type f -exec file {} + | grep ELF | cut -f 1 -d : | while read -r binary; do
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   chrpath -d "$binary" 2>/dev/null || true
 done
 
