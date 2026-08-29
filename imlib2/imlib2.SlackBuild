@@ -31,8 +31,8 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=imlib2
-VERSION=1.12.6
-BUILD=${BUILD:-4}
+VERSION=1.12.7
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,7 +42,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -59,7 +59,7 @@ if [ "$ARCH" = "i686" ]; then
   LIBDIRSUFFIX=""
   EXTRAFLAGS="--enable-mmx"
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
   LIBDIRSUFFIX="64"
   EXTRAFLAGS="--enable-amd64"
 elif [ "$ARCH" = "aarch64" ]; then
@@ -85,9 +85,9 @@ find -L . \
   -exec chmod 644 {} \;
 
 LDFLAGS="-L/usr/lib$LIBDIRSUFFIX" \
-CFLAGS="$SLKCFLAGS" \
-CXXFLAGS="$SLKCFLAGS" \
-./configure \
+  CFLAGS="$SLKCFLAGS" \
+  CXXFLAGS="$SLKCFLAGS" \
+  ./configure \
   --prefix=/usr \
   --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --x-libraries=/usr/lib"$LIBDIRSUFFIX" \
