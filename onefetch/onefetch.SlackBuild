@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=onefetch
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.27.1
+SRCVERSION=2.28.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -44,7 +44,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -103,12 +103,12 @@ export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
 
 cargo fetch \
-    --locked
+  --locked
 
 cargo build \
-    --release \
-    --frozen \
-    --offline
+  --release \
+  --frozen \
+  --offline
 
 install -Dm755 target/release/"$PKGNAM" "$PKG/usr/bin/$PKGNAM"
 install -Dm644 docs/"$PKGNAM.1" "$PKG/usr/man/man1/$PKGNAM.1"
