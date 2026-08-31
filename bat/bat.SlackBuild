@@ -34,7 +34,7 @@ PRGNAM=bat
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.26.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -44,7 +44,7 @@ if [ "${ARCH:=""}" = "" ]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -103,17 +103,18 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
+export LIBGIT2_NO_VENDOR=1
 TARGET="$(rustc -vV | sed -n 's/host: //p')"
 
 cargo fetch \
-    --locked \
-    --target "$TARGET"
+  --locked \
+  --target "$TARGET"
 
 cargo build \
-    --release \
-    --frozen \
-    --offline \
-    --target "$TARGET"
+  --release \
+  --frozen \
+  --offline \
+  --target "$TARGET"
 
 install -Dm755 target/"$TARGET/release/$PKGNAM" "$PKG/usr/bin/$PKGNAM"
 
