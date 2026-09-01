@@ -35,7 +35,7 @@ cd "$CWD" || exit
 
 PKGNAM=photoqt
 VERSION=5.4.1
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -112,6 +112,7 @@ cmake -Wno-dev \
   -DWITH_TESTING="OFF" \
   -DWITH_PUGIXML="ON" \
   -DWITH_FFMPEGTHUMBNAILER="ON" \
+  -DWITH_RESVG="ON" \
   ..
 
 make
