@@ -31,9 +31,9 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=gmic
-SRCVERSION=4.0.4
+SRCVERSION=4.0.5
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -98,7 +98,7 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-cmake -B build -S . -Wno-dev \
+cmake -B build -S . -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
@@ -110,7 +110,7 @@ cmake --build build
 DESTDIR="$PKG" cmake --install build
 
 export LDFLAGS="-L../build"
-cmake -B build-qt -S gmic-qt -Wno-dev \
+cmake -B build-qt -S gmic-qt -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
@@ -123,7 +123,7 @@ cmake --build build-qt
 DESTDIR="$PKG" cmake --install build-qt
 install -Dm644 resources/gmic_cluts.gmz -t "$PKG/usr/share/gmic"
 
-cmake -B build-gimp -S gmic-qt -Wno-dev \
+cmake -B build-gimp -S gmic-qt -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
