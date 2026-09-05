@@ -34,7 +34,7 @@ PRGNAM=gimagereader
 PKGNAM="${PRGNAM,,}"
 SRCVERSION=3.4.3
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-16}
+BUILD=${BUILD:-17}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -104,7 +104,7 @@ sed -i -e "s|\"share/doc/gimagereader\"|\"doc/$PKGNAM-$VERSION\"|" \
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
