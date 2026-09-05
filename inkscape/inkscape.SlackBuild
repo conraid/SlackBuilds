@@ -30,7 +30,7 @@ cd "$CWD" || exit
 
 PKGNAM=inkscape
 VERSION=1.4.4
-BUILD=${BUILD:-11}
+BUILD=${BUILD:-12}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -96,7 +96,7 @@ fi
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -Wno-deprecated" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -Wno-deprecated" \
   -DCMAKE_BUILD_TYPE="Release" \
