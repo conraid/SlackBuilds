@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=libyuv
 PKGNAM="${PRGNAM,,}"
-SRCVERSION=f51ad56a3e2d66bcaf5e4eba18d043eb68b7823c
+SRCVERSION=af1aaca84027a69ab25f251ade1bf1714b180d89
 VERSION="${SRCVERSION:0:7}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -107,7 +107,7 @@ sed -i \
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
