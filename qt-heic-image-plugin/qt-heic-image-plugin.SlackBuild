@@ -34,7 +34,7 @@ PRGNAM=qt-heic-image-plugin
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.7.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -101,7 +101,7 @@ fi
 
 mkdir -p build-qt5
 cd build-qt5
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
@@ -114,7 +114,7 @@ cd ..
 
 mkdir -p build-qt6
 cd build-qt6
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
