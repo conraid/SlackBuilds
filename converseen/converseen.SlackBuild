@@ -30,8 +30,8 @@ cd "$CWD" || exit
 
 PRGNAM=Converseen
 PKGNAM=${PRGNAM,,}
-VERSION=0.15.2.7
-BUILD=${BUILD:-4}
+VERSION=0.15.2.8
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -56,7 +56,7 @@ fi
 if [ "$ARCH" = "i686" ]; then
   SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
 elif [ "$ARCH" = "x86_64" ]; then
-  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe -fomit-frame-pointer"
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
 elif [ "$ARCH" = "aarch64" ]; then
   SLKCFLAGS="-O2 -fPIC"
 else
@@ -107,7 +107,7 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
 done
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r COPYING* README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cp -R COPYING* README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
