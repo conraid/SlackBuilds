@@ -32,8 +32,8 @@ cd "$CWD" || exit
 SRCNAM=VSCodium
 PRGNAM=codium
 PKGNAM=vscodium-bin
-VERSION=1.126.04524
-BUILD=${BUILD:-3}
+VERSION=1.135.06055
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -78,10 +78,11 @@ find -L . \
   -exec chmod 644 {} \;
 
 mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
-cp -r . "$PKG/usr/share/$PRGNAM"
+cp -R . "$PKG/usr/share/$PRGNAM"
 
 # Removed files to other architectures
-rm -rf "$PKG/usr/share/$PRGNAM/resources/app/node_modules/"@microsoft/mxc-sdk/bin/arm64/
+find "$PKG/usr/share/codium/resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin" -mindepth 1 -maxdepth 1 ! -name 'linux-x64' -exec rm -rf {} +
+rm -rf "$PKG"/usr/share/codium/resources/app/node_modules.asar.unpacked/@microsoft/mxc-sdk/bin/arm64
 
 # Make node binaries executable
 find "$PKG/usr/share/$PRGNAM" -type f -name "*.node" -exec chmod 755 {} +
