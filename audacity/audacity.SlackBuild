@@ -1,0 +1,180 @@
+#!/bin/bash
+#
+# Slackware build script for audacity
+#
+# Copyright 2017-2026 Corrado Franco (https://corradofranco.it)
+# All rights reserved.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version, with the following exception:
+# the text of the GPL license may be omitted.
+
+# This program is distributed in the hope that it will be useful, but
+# without any warranty; without even the implied warranty of
+# merchantability or fitness for a particular purpose. Compiling,
+# interpreting, executing or merely reading the text of the program
+# may result in lapses of consciousness and/or very being, up to and
+# including the end of all existence and the Universe as we know it.
+# See the GNU General Public License for more details.
+
+# You may have received a copy of the GNU General Public License along
+# with this program (most likely, a file named COPYING).  If not, see
+# <http://www.gnu.org/licenses/>.
+#
+# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+
+set -euo pipefail
+
+CWD=$(cd "$(dirname "$0")" && pwd)
+cd "$CWD" || exit
+
+PRGNAM=audacity
+PKGNAM=${PRGNAM,,}
+SRCVERSION=4.0.0
+VERSION="${SRCVERSION//-/_}"
+BUILD=${BUILD:-1}
+TAG=${TAG:-cf}
+TMP=${TMP:-/tmp/pkg}
+PKG=$TMP/package-$PKGNAM
+OUTPUT=${OUTPUT:-/tmp}
+
+if [ "${ARCH:=""}" = "" ]; then
+  case "$( uname -m )" in
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
+  esac
+fi
+
+# If the variable PRINT_PACKAGE_NAME is set, then this script will report what
+# the name of the created package would be, and then exit. This information
+# could be useful to other scripts.
+if [ ! -z "${PRINT_PACKAGE_NAME:-""}" ]; then
+  echo "$PKGNAM-$VERSION-$ARCH-${BUILD}${TAG}.txz"
+  exit 0
+fi
+
+if [ "$ARCH" = "i686" ]; then
+  SLKCFLAGS="-O2 -march=pentium4 -mtune=generic"
+  LIBDIRSUFFIX=""
+elif [ "$ARCH" = "x86_64" ]; then
+  SLKCFLAGS="-O2 -march=x86-64 -mtune=generic -fPIC -pipe"
+  LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  SLKCFLAGS="-O2 -fPIC"
+  LIBDIRSUFFIX="64"
+else
+  SLKCFLAGS="-O2"
+  LIBDIRSUFFIX=""
+fi
+
+rm -rf "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf "$PRGNAM-$SRCVERSION"
+tar xvf "$CWD/$PRGNAM-sources-$SRCVERSION.tar.xz" --warning=no-unknown-keyword
+cd "$PRGNAM-$SRCVERSION"
+
+chown -R root:root .
+find -L . \
+  \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 -o -perm 511 \) \
+  -exec chmod 755 {} \; -o \
+  \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
+  -exec chmod 644 {} \;
+
+perl -i -0777 -pe 's/if\(NOT EXISTS "\$\{_link_lib\}"\)/
+set(_link_alt "\${_link_lib}")
+string(REPLACE "\/lib64\/" "\/lib\/" _link_alt "\${_link_alt}")
+set(_link_alt2 "\${_link_lib}")
+string(REPLACE "\/lib\/" "\/lib64\/" _link_alt2 "\${_link_alt2}")
+if(EXISTS "\${_link_alt}")
+  set(_link_lib "\${_link_alt}")
+elseif(EXISTS "\${_link_alt2}")
+  set(_link_lib "\${_link_alt2}")
+endif()
+if(NOT EXISTS "\${_link_lib}")/g' muse_deps/buildtools/resolve.cmake
+
+SYSTEM_DEPS="expat ogg vorbis flac opus opusfile lame mpg123 wavpack libsndfile portaudio lv2sdk libpng wxwidgets zlib freetype harfbuzz msdfgen fdk-aac opusenc pipewire"
+
+for MANIFEST in buildscripts/cmake/DependencyManifest.cmake muse/buildscripts/cmake/ExtDepsManifest.cmake; do
+  if [ -f "$MANIFEST" ]; then
+    for DEP in $SYSTEM_DEPS; do
+      sed -i -E "s|require_dep\(\s*${DEP}\b([^)]*)\)|require_dep(${DEP} SYSTEM \1)|g" "$MANIFEST"
+      sed -i "s|SYSTEM SYSTEM|SYSTEM|g" "$MANIFEST"
+    done
+  fi
+done
+
+cmake -B build \
+  -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
+  -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
+  -DCMAKE_BUILD_TYPE="Release" \
+  -DCMAKE_INSTALL_PREFIX="/usr" \
+  -DCMAKE_INSTALL_DOCDIR="/usr/doc/$PKGNAM-$VERSION" \
+  -DCMAKE_INSTALL_LIBDIR="lib${LIBDIRSUFFIX}" \
+  -DCMAKE_INSTALL_MANDIR="/usr/man" \
+  -DEXTDEPS_OVERRIDE_ALL="SYSTEM" \
+  -DMUSE_ENABLE_UNIT_TESTS="OFF" \
+  -DMUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT="OFF" \
+  -DMUSE_MODULE_UPDATE="OFF" \
+  -DAU4_BUILD_MODE="release" \
+  -DAU_BUILD_USAGEINFO_MODULE="OFF" \
+  -Wno-author
+
+cmake --build build
+DESTDIR="$PKG" cmake --install build
+
+# Don't ship .la files:
+rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done
+
+# Compress manual pages, fix symlinks, and remove empty directories
+if [ -d "$PKG/usr/man" ]; then
+  find -P "$PKG/usr/man" -type f -not -name "*.gz" -exec chmod 644 {} \; -exec gzip -9 {} \;
+  while read -r i; do
+    TARGET=$(readlink "$i")
+    case "$TARGET" in
+      "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
+    esac
+    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+  done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
+  find -P "$PKG/usr/man" -depth -type d -empty -delete
+fi
+
+mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a CHANGELOG* ./*.md LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION"
+rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
+
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
+if [ -e "$CWD/slack-required" ]; then
+  cat "$CWD/slack-required" > "$PKG/install/slack-required"
+fi
+
+# Add a doinst.sh
+if [ -e "$CWD/doinst.sh" ]; then
+  cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
+fi
+
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
