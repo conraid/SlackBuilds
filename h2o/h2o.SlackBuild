@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=h2o
 PKGNAM=${PRGNAM,,}
-SRCVERSION=706842c0f8c0d9422efb97a4d8ef7d6ec9df87b7
+SRCVERSION=cac7e6568ad98a848f099ecd0a18b881f632479a
 VERSION=${SRCVERSION:0:7}
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -104,7 +104,7 @@ sed -i "s|\${CMAKE_INSTALL_DATAROOTDIR}/doc/h2o|/usr/doc/$PKGNAM-$VERSION|" CMak
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
