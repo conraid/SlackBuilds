@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=mimalloc
 PKGNAM=${PRGNAM,,}
-SRCVERSION=3.5.1
+SRCVERSION=3.5.2
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -101,7 +101,7 @@ fi
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
