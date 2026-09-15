@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=zeek
 PKGNAM=${PRGNAM,,}
-SRCVERSION=8.2.2
+SRCVERSION=9.0.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -101,7 +101,7 @@ fi
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -D CMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -D CMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -D CMAKE_BUILD_TYPE=Release \
