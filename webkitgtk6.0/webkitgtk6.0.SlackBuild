@@ -32,8 +32,8 @@ cd "$CWD" || exit
 
 PRGNAM=webkitgtk
 PKGNAM=webkitgtk6.0
-VERSION=2.52.6
-BUILD=${BUILD:-4}
+VERSION=2.54.0
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -122,7 +122,7 @@ cmake -B build \
   -DENABLE_SPEECH_SYNTHESIS="OFF" \
   -DENABLE_DOCUMENTATION="OFF" \
   -DUSE_GSTREAMER_WEBRTC="ON" \
-  -Wno-dev
+  -Wno-author
 
 # The build might crash on high specs machines because ninja eat all
 # of the resources, so let's try to limit it to half the available ones
