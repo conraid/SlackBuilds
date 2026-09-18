@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=ART
 PKGNAM=${PRGNAM,,}
-SRCVERSION=1.26.8
+SRCVERSION=1.26.9
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -107,7 +107,7 @@ sed -i -e 's|share/man|man|' \
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
