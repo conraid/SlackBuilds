@@ -32,8 +32,8 @@ cd "$CWD" || exit
 
 PRGNAM=webkitgtk
 PKGNAM=webkit2gtk4.1
-VERSION=2.52.6
-BUILD=${BUILD:-5}
+VERSION=2.54.0
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -103,7 +103,7 @@ export CC=clang CXX=clang++
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DPORT="GTK" \
   -GNinja \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -g0 -fcf-protection=none" \
