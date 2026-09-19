@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=difftastic
 PKGNAM=${PRGNAM,,}
-SRCVERSION=0.70.0
+SRCVERSION=0.71.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -162,6 +162,7 @@ mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a ./*.md LICENSE "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
+find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 
 mkdir -p "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
