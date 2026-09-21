@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PKGNAM=libopenshot
 SRCVERSION=1.0.0
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -98,6 +98,9 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
+# Fix examples error
+sed -i '/add_subdirectory(examples)/d' CMakeLists.txt
+
 mkdir -p build
 cd build
 cmake -Wno-author \
@@ -106,6 +109,8 @@ cmake -Wno-author \
   -DCMAKE_INSTALL_PREFIX="/usr" \
   -DUSE_SYSTEM_JSONCPP="OFF" \
   -DENABLE_RUBY="OFF" \
+  -DENABLE_OPENCV="ON" \
+  -DBUILD_TESTING="OFF" \
   ..
 
 make

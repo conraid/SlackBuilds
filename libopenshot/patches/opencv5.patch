@@ -1,0 +1,47 @@
+diff -Naupr a/src/CMakeLists.txt b/src/CMakeLists.txt
+--- a/src/CMakeLists.txt	2026-08-18 08:00:44.000000000 +0200
++++ b/src/CMakeLists.txt	2026-09-21 21:12:01.751247644 +0200
+@@ -553,7 +553,7 @@ endif ()
+ 
+ ################## OPENCV ###################
+ if(ENABLE_OPENCV)
+-  find_package(OpenCV 4)
++  find_package(OpenCV)
+   if(NOT OpenCV_FOUND)
+     set(ENABLE_OPENCV FALSE CACHE BOOL
+       "Build with OpenCV algorithms (requires Protobuf 3)" FORCE)
+diff -Naupr a/src/CVObjectMask.cpp b/src/CVObjectMask.cpp
+--- a/src/CVObjectMask.cpp	2026-08-18 08:00:44.000000000 +0200
++++ b/src/CVObjectMask.cpp	2026-09-21 21:25:47.973742357 +0200
+@@ -11,6 +11,7 @@
+ // SPDX-License-Identifier: LGPL-3.0-or-later
+ 
+ #include "CVObjectMask.h"
++#include <opencv2/geometry/2d.hpp>
+ 
+ #include "Exceptions.h"
+ #include "ZmqLogger.h"
+diff -Naupr a/src/CVStabilization.cpp b/src/CVStabilization.cpp
+--- a/src/CVStabilization.cpp	2026-08-18 08:00:44.000000000 +0200
++++ b/src/CVStabilization.cpp	2026-09-21 21:13:06.333036501 +0200
+@@ -16,6 +16,9 @@
+ #include <iostream>
+ 
+ #include "CVStabilization.h"
++#include <cstdint>
++typedef uint64_t uint64;
++#include <opencv2/calib3d.hpp>
+ #include "Exceptions.h"
+ 
+ #include "stabilizedata.pb.h"
+diff -Naupr a/src/effects/Stabilizer.cpp b/src/effects/Stabilizer.cpp
+--- a/src/effects/Stabilizer.cpp	2026-08-18 08:00:44.000000000 +0200
++++ b/src/effects/Stabilizer.cpp	2026-09-21 21:33:53.884626134 +0200
+@@ -16,6 +16,7 @@
+ #include <iostream>
+ 
+ #include "effects/Stabilizer.h"
++#include <opencv2/geometry/2d.hpp>
+ #include "Exceptions.h"
+ #include "stabilizedata.pb.h"
+ 
