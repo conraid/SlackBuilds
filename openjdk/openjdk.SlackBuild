@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=jdk
 PKGNAM=openjdk
-SRCVERSION=26.0.2.1
+SRCVERSION=27
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -49,6 +49,9 @@ fi
 
 if [ "$ARCH" = "x86_64" ]; then
   JAVA_ARCH="x64"
+  LIBDIRSUFFIX="64"
+elif [ "$ARCH" = "aarch64" ]; then
+  JAVA_ARCH="aarch64"
   LIBDIRSUFFIX="64"
 else
   echo "$ARCH is not supported."
