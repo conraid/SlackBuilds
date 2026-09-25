@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=fastfetch
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.68.1
+SRCVERSION=2.69.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -148,7 +148,7 @@ cmake -B build \
   -DPACKAGES_DISABLE_SORCERY="ON" \
   -DPACKAGES_DISABLE_WINGET="ON" \
   -DPACKAGES_DISABLE_XBPS="ON" \
-  -Wno-dev
+  -Wno-author
 
 cmake --build build
 DESTDIR="$PKG" cmake --install build
