@@ -32,8 +32,8 @@ cd "$CWD" || exit
 
 PRGNAM=gst-plugins-rs
 PKGNAM=${PRGNAM,,}
-SRCVERSION=0.15.4
-VERSION="${SRCVERSION//-/_}"
+SRCVERSION=0.15.4+fixup
+VERSION="${SRCVERSION//+/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -73,9 +73,9 @@ fi
 rm -rf "$PKG"
 mkdir -p "$TMP" "$PKG" "$OUTPUT"
 cd "$TMP"
-rm -rf "$PRGNAM-$SRCVERSION"
+rm -rf "$PRGNAM-${SRCVERSION//+/-}"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/$SRCVERSION.tar.gz"
-cd "$PRGNAM-$SRCVERSION"
+cd "$PRGNAM-${SRCVERSION//+/-}"
 
 chown -R root:root .
 find . \
