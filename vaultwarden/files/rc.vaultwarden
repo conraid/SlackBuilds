@@ -1,0 +1,114 @@
+#!/bin/bash
+set -euo pipefail
+
+# Vaultwarden init script for Slackware
+VW_USER="${VW_USER:-vaultwarden}"
+VW_BIN="${VW_BIN:-/usr/bin/vaultwarden}"
+VW_DATA_DIR="${VW_DATA_DIR:-/var/lib/vaultwarden/data}"
+VW_WEB_VAULT_DIR="${VW_WEB_VAULT_DIR:-/usr/share/vaultwarden/web-vault}"
+VW_ENV_FILE="${VW_ENV_FILE:-/etc/vaultwarden/vaultwarden.env}"
+VW_PIDFILE="${VW_PIDFILE:-/var/run/vaultwarden.pid}"
+VW_LOGFILE="${VW_LOGFILE:-/var/log/vaultwarden/vaultwarden.log}"
+VW_START_TIMEOUT="${VW_START_TIMEOUT:-5}"
+
+export ENV_FILE="${VW_ENV_FILE}"
+export DATA_FOLDER="${VW_DATA_DIR}"
+export WEB_VAULT_FOLDER="${VW_WEB_VAULT_DIR}"
+
+is_running() {
+  local pid
+
+  if [ -f "${VW_PIDFILE}" ]; then
+    read -r pid < "${VW_PIDFILE}"
+    if kill -0 "${pid}" 2> /dev/null; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+vaultwarden_start() {
+  if is_running; then
+    echo "Vaultwarden is already running."
+    return 0
+  fi
+
+  echo "Starting Vaultwarden..."
+
+  if [ ! -d "${VW_DATA_DIR}" ]; then
+    mkdir -p "${VW_DATA_DIR}"
+    chown -R "${VW_USER}" "${VW_DATA_DIR}"
+  fi
+
+  su -s /bin/sh "${VW_USER}" -c "exec ${VW_BIN} >> '${VW_LOGFILE}' 2>&1" &
+  echo "$!" > "${VW_PIDFILE}"
+
+  local waited=0
+  while [ "${waited}" -lt "${VW_START_TIMEOUT}" ]; do
+    if ! is_running; then
+      echo "[ERROR] Vaultwarden failed to start. Last log lines:"
+      tail -n 20 "${VW_LOGFILE}" 2> /dev/null || true
+      rm -f "${VW_PIDFILE}"
+      return 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  echo "Vaultwarden started successfully (PID $(cat "${VW_PIDFILE}"))."
+}
+
+vaultwarden_stop() {
+  local pid
+
+  echo "Stopping Vaultwarden..."
+  if [ -f "${VW_PIDFILE}" ]; then
+    read -r pid < "${VW_PIDFILE}"
+    if kill -0 "${pid}" 2> /dev/null; then
+      kill "${pid}"
+      while kill -0 "${pid}" 2> /dev/null; do
+        sleep 1
+      done
+    fi
+    rm -f "${VW_PIDFILE}"
+  else
+    echo "PID file not found, trying pkill..."
+    pkill -f "${VW_BIN}" || true
+  fi
+}
+
+vaultwarden_restart() {
+  vaultwarden_stop
+  sleep 1
+  vaultwarden_start
+}
+
+vaultwarden_status() {
+  local pid
+
+  if is_running; then
+    read -r pid < "${VW_PIDFILE}"
+    echo "Vaultwarden is running (PID ${pid})."
+  else
+    echo "Vaultwarden is not running."
+  fi
+}
+
+case "${1:-}" in
+  start)
+    vaultwarden_start
+    ;;
+  stop)
+    vaultwarden_stop
+    ;;
+  restart)
+    vaultwarden_restart
+    ;;
+  status)
+    vaultwarden_status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
