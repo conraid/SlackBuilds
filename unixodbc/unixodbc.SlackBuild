@@ -33,7 +33,7 @@ PRGNAM=unixODBC
 PKGNAM=${PRGNAM,,}
 SRCVERSION=2.3.14
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -117,6 +117,7 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --mandir=/usr/man \
   --infodir=/usr/info \
   --docdir=/usr/doc/"$PKGNAM-$VERSION" \
+  --include=/usr/include/unixodbc \
   --enable-static=no \
   --enable-shared=yes \
   --enable-utf8ini \
