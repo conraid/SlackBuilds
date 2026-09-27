@@ -54,7 +54,7 @@ All scrips are released under the GPL License.
 
 ## Links
 
-Compiled packages are on http://slackers.it/repository/
+Compiled packages are on https://slackers.it/repository/
 
 ## Support me
 
