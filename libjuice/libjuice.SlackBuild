@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=libjuice
 PKGNAM=${PRGNAM,,}
-SRCVERSION=1.7.3
+SRCVERSION=1.7.4
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -101,7 +101,7 @@ fi
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
