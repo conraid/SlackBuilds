@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=shotcut
 PKGNAM="${PRGNAM,,}"
-SRCVERSION=26.8.1
+SRCVERSION=26.9.27
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -105,7 +105,7 @@ sed -i 's|DESTINATION ${CMAKE_INSTALL_DATADIR}/man/man1|DESTINATION man/man1|' s
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -DSHOTCUT_NOUPGRADE" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
