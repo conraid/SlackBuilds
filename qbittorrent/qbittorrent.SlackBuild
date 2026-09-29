@@ -31,8 +31,8 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=qbittorrent
-VERSION=5.2.3
-BUILD=${BUILD:-5}
+VERSION=5.2.4
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -98,7 +98,7 @@ fi
 
 mkdir -p build-nox
 cd build-nox
-cmake -Wno-dev \
+cmake -Wno-author \
   -DQT_NO_PRIVATE_MODULE_WARNING="ON" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
@@ -115,7 +115,7 @@ cd ..
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
