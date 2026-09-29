@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=element-desktop
 PKGNAM="${PRGNAM,,}-bin"
-SRCVERSION=1.12.29
+SRCVERSION=1.12.30
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -86,6 +86,9 @@ find . \
 # Make sym link
 mkdir -p "$PKG/usr/bin"
 ln -s /opt/Element/element-desktop "$PKG/usr/bin/$PRGNAM"
+
+# Fix permissions
+find "$PKG/opt/Element/resources/" -type f -name "*.node" -exec chmod 755 {} +
 
 # Don't ship .la files:
 rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
