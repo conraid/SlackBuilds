@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://github.com/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=audacity
 PKGNAM=${PRGNAM,,}
-SRCVERSION=4.0.0
+SRCVERSION=4.0.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -96,7 +96,7 @@ elseif(EXISTS "\${_link_alt2}")
 endif()
 if(NOT EXISTS "\${_link_lib}")/g' muse_deps/buildtools/resolve.cmake
 
-SYSTEM_DEPS="expat ogg vorbis flac opus opusfile lame mpg123 wavpack libsndfile portaudio lv2sdk libpng wxwidgets zlib freetype harfbuzz msdfgen fdk-aac opusenc pipewire"
+SYSTEM_DEPS="expat ogg vorbis flac opus opusfile lame mpg123 wavpack libsndfile portaudio lv2sdk libpng wxwidgets zlib freetype harfbuzz msdfgen fdk-aac opusenc pipewire sbsms soundtouch soxr twolame sqlite"
 
 for MANIFEST in buildscripts/cmake/DependencyManifest.cmake muse/buildscripts/cmake/ExtDepsManifest.cmake; do
   if [ -f "$MANIFEST" ]; then
@@ -106,6 +106,8 @@ for MANIFEST in buildscripts/cmake/DependencyManifest.cmake muse/buildscripts/cm
     done
   fi
 done
+
+export VST3SDK=/usr/include/vst3sdk
 
 cmake -B build \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
