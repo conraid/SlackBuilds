@@ -30,7 +30,7 @@ cd "$CWD" || exit
 
 PRGNAM=slack
 PKGNAM=slack-bin
-VERSION=4.52.162
+VERSION=4.52.171
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -58,9 +58,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$VERSION"
 mkdir -p "$PRGNAM-$VERSION"
 cd "$PRGNAM-$VERSION"
@@ -96,12 +96,12 @@ cp -a "$PKG/usr/lib$LIBDIRSUFFIX/slack/LICENSE" "$PKG/usr/doc/$PKGNAM-$VERSION/"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
