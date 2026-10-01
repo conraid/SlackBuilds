@@ -34,7 +34,7 @@ PRGNAM=slacker
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.12.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -148,8 +148,7 @@ done
 chmod 644 "$PKG"/etc/slacker/*.new
 
 install -dm700 "$PKG/etc/slacker/credentials.d"
-cp "CONF/README.credentials" "$PKG/etc/slacker/credentials.d/"
-chmod 0600 "$PKG/etc/slacker/credentials.d/README.credentials"
+install -Dm600 "CONF/README.credentials" "$PKG/etc/slacker/credentials.d/README.credentials"
 cat > "$PKG/etc/slacker/credentials.cat.new" <<'EOF'
 # slacker repository credentials (HTTPS Basic) — OPTIONAL.
 # Public Slackware mirrors need NONE of this for now...
@@ -167,9 +166,9 @@ chmod 600 "$PKG/etc/slacker/credentials.cat.new"
 # shell completions, generated from contrib/completions.json (see
 # contrib/gen-completions.py). bash is lazy-loaded by command name; zsh and
 # fish autoload from their standard vendor dirs.
-install -Dm0644 "contrib/slacker-completion.bash" "$PKG/usr/share/bash-completion/completions/slacker"
-install -Dm0644 "contrib/slacker-completion.zsh" "$PKG/usr/share/zsh/site-functions/_slacker"
-install -Dm0644 "contrib/slacker.fish" "$PKG/usr/share/fish/vendor_completions.d/slacker.fish"
+install -Dm644 "contrib/slacker-completion.bash" "$PKG/usr/share/bash-completion/completions/slacker"
+install -Dm644 "contrib/slacker-completion.zsh" "$PKG/usr/share/zsh/site-functions/_slacker"
+install -Dm644 "contrib/slacker.fish" "$PKG/usr/share/fish/vendor_completions.d/slacker.fish"
 
 popd
 
