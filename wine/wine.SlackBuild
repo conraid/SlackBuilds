@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 #
 # This script is to pure 64bit version or pure 32bit version. Not multilib
 
@@ -34,10 +34,10 @@ cd "$CWD" || exit
 
 PRGNAM=wine
 PKGNAM=wine
-SRCVERSION=11.18
+SRCVERSION=11.19
 STAGEVERSION=${STAGEVERSION:-$SRCVERSION}
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PRGNAM
@@ -45,7 +45,7 @@ OUTPUT=${OUTPUT:-/tmp}
 
 STAGING=${STAGING:-YES}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -69,9 +69,9 @@ else
   exit 1
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION" "$PRGNAM-staging-$STAGEVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.xz"
 
@@ -153,7 +153,7 @@ make
 make DESTDIR="$PKG" install
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Add the font converter programs:
 if [ -e tools/sfnt2fon/sfnt2fon ]; then
@@ -183,17 +183,17 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -R ANNOUNCE AUTHORS COPYING.LIB LICENSE* README VERSION "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -218,5 +218,5 @@ install -m644 "$CWD/files/30-win32-aliases.conf" "$PKG/usr/share/fontconfig/conf
 ln -s ../conf.avail/30-win32-aliases.conf "$PKG/usr/share/fontconfig/conf.default/30-win32-aliases.conf"
 install -Dm644 "$CWD/files/wine-binfmt.conf" "$PKG/usr/lib${LIBDIRSUFFIX}/binfmt.d/wine.conf"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
