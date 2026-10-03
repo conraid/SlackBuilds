@@ -45,7 +45,7 @@ cd "$CWD" || exit
 
 PRGNAM=caddy
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.11.6
+SRCVERSION=2.11.7
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -126,7 +126,7 @@ LIB_LDFLAGS="-linkmode=external -s -w"
 go build -ldflags="$LIB_LDFLAGS" -o "$PKG/usr/sbin/$PRGNAM" ./cmd/$PRGNAM
 
 for i in zsh bash; do
-  $PKG/usr/sbin/$PRGNAM completion $i > caddy.$i
+  "$PKG/usr/sbin/$PRGNAM" completion "$i" > "caddy.$i"
 done
 
 install -Dm644 dist/welcome/index.html -t "${PKG}/usr/share/caddy"
