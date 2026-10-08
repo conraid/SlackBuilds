@@ -28,17 +28,20 @@ config etc/tor/torrc.new
 config etc/logrotate.d/tor.new
 
 # Add user and group (uid=220 and gid=220 are SBo suggest)
-if ! grep -q "^tor:" etc/group; then
-  if ! grep -q ":220:" etc/group; then
-    chroot . groupadd -g 220 tor &>/dev/null
+if ! grep -q '^tor:' etc/group; then
+  if ! grep -q '^[^:]*:[^:]*:220:' etc/group; then
+    chroot . groupadd -g 220 tor &> /dev/null
   else
-    chroot . groupadd tor &>/dev/null
+    chroot . groupadd tor &> /dev/null
   fi
 fi
-if ! grep -q "^tor:" etc/passwd; then
-  if ! grep -q ":220:" etc/passwd; then
-    chroot . useradd -u 220 -d /dev/null -s /bin/false -c "The Onion Router" -g tor tor &>/dev/null
+
+if ! grep -q '^tor:' etc/passwd; then
+  if ! grep -q '^[^:]*:[^:]*:220:' etc/passwd; then
+    chroot . useradd -u 220 -d /dev/null -s /bin/false \
+      -c "The Onion Router" -g tor tor &> /dev/null
   else
-    chroot . useradd -d /dev/null -s /bin/false -c "The Onion Router" -g tor tor &>/dev/null
+    chroot . useradd -d /dev/null -s /bin/false \
+      -c "The Onion Router" -g tor tor &> /dev/null
   fi
 fi

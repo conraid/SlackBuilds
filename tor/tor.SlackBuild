@@ -31,11 +31,14 @@
 #  # groupadd -g 220 tor
 #  # useradd -u 220 -g tor -d /dev/null -s /bin/false tor
 #
-if ! grep -q "^tor:" /etc/passwd; then
-  echo "You must have a tor user"
-  exit 1
-elif ! grep -q "^tor:" /etc/group; then
+
+if ! getent group tor >/dev/null; then
   echo "You must have a tor group"
+  echo "# groupadd -g 220 tor"
+  exit 1
+elif ! getent passwd tor >/dev/null; then
+  echo "You must have a tor user"
+  echo "# useradd -u 220 -g tor -d /dev/null -s /bin/false tor"
   exit 1
 fi
 
@@ -45,14 +48,14 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=tor
-VERSION=0.4.9.13
+VERSION=0.4.9.14
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -82,12 +85,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
-rm -rf "$PKGNAM-$VERSION"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
+rm -rf -- "$PKGNAM-$VERSION"
 tar xvf "$CWD/tor-$VERSION.tar.gz"
-cd "$PKGNAM-$VERSION"
+cd -- "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -132,7 +135,7 @@ make
 make DESTDIR="$PKG" install-strip
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Create/install stuff that makes tor work (better). Thanks to SBo project
 mkdir -p "$PKG/var"/{run,log,lib}/tor
@@ -156,22 +159,22 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS ChangeLog LICENSE README ReleaseNotes "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
