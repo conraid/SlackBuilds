@@ -16,50 +16,40 @@ NOTE:
 ##                     NEOVIM BUILD NOTES                             ##
 ########################################################################
 
-This Neovim version has been compiled specifically for Slackware current
-using system-wide shared libraries. To ensure stability and system
-integrity, bundled third-party libraries were disabled during the build.
+This Neovim package has been compiled for Slackware Linux using
+system-wide shared libraries wherever supported.
 
-## ARCHITECTURAL CHOICE
-=======================
-* USE_BUNDLED=OFF: Linked against system libtree-sitter.so (0.25.0+).
-* USE_BUNDLED_TS_PARSERS=ON: Bundled core grammars are included natively.
-* DYNAMIC LINKING: Better integration with Slackware package management.
-* PERFORMANCE: Lightweight binary utilizing pre-installed libraries.
+## BUILD CONFIGURATION
+======================
+* USE_BUNDLED=OFF: Use system-provided libraries instead of bundled
+  third-party dependencies.
+* USE_BUNDLED_TS=OFF: Use the system-provided Tree-sitter library.
+* USE_BUNDLED_TS_PARSERS=ON: Build the core Tree-sitter parsers included
+  with Neovim.
+* Release build with Lua support and translations enabled.
 
-## TREE-SITTER SETUP
-====================
-Unlike previous builds, this package now INCLUDES the essential core
-tree-sitter parsers out of the box (c, lua, vim, vimdoc, markdown, query).
+## TREE-SITTER SUPPORT
+======================
+Tree-sitter is provided by Slackware as a system package.
+Neovim uses the system-wide Tree-sitter library and includes its core
+language parsers in the Neovim package.
 
-Advanced syntax highlighting for the help documentation (:help) and basic
-languages will work immediately without requiring any external plugins.
-
-With the archival of the "nvim-treesitter" plugin, the core editor
-handles these grammars natively. You do NOT need to run :TSInstall
-or use a plugin manager for the base languages.
+Additional parsers may be installed or configured separately,
+depending on the languages and features required.
 
 ## VERIFICATION
 ===============
-To verify that the native parsers are correctly loaded by Neovim from
-the system runtime directories, you can run inside the editor:
-
-:echo nvim_get_runtime_file("parser/vimdoc.so", v:true)
-
-This should point to the system path (e.g., /usr/lib64/nvim/parser/).
-You can also run general checks via:
+To check the installation and the availability of Neovim features,
+run the following command inside the editor:
 
 :checkhealth
 
-## TROUBLESHOOTING
-==================
-If you encounter a shared library NOT FOUND error for libtree-sitter.so,
-ensure that the main tree-sitter package is installed on your system:
+To inspect the installed runtime files, you can also run:
 
-# slackpkg install tree-sitter
+:echo nvim_get_runtime_file("parser/vimdoc.so", v:true)
 
 ########################################################################
 
 ======================
-REQUIRES: lemonade libvterm lua-lpeg lua-mpack luv msgpack-c python-pynvim ripgrep shellcheck-bin stylua unibilium xclip xsel 
+REQUIRES: lemonade libvterm lua-lpeg lua-mpack luv msgpack-c python-pynvim ripgrep shellcheck-bin stylua unibilium wl-clipboard xclip xsel 
 
