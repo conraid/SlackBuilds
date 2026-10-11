@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=slacker
 PKGNAM=${PRGNAM,,}
-SRCVERSION=0.12.2
+SRCVERSION=0.12.3
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -103,35 +103,22 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc --print host-tuple)"
 
 pushd "slacker-cli"
 
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
-cargo build \
+cargo auditable build \
   --release \
-  --frozen \
-  --offline \
-  --target "$TARGET"
-
-cargo install \
-  --frozen \
-  --offline \
-  --no-track \
-  --root "$PKG/usr" \
-  --path="." \
-  --target "$TARGET"
+  --locked
 
 # completion must list exactly the binary's subcommands
-sh contrib/check-completion-drift.sh "target/$TARGET/release/slacker"
+sh contrib/check-completion-drift.sh "target/release/slacker"
 # generated completions must match their JSON source
 python3 contrib/gen-completions.py --check
 
 # every mutating command must stay unattended under --yes (container safety)
-bash contrib/check-yes-noninteractive.sh "target/$TARGET/release/slacker"
+bash contrib/check-yes-noninteractive.sh "target/release/slacker"
+
+install -Dm755 "target/release/slacker" "$PKG/usr/bin/slacker"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf -- "$CARGO_HOME"
@@ -174,24 +161,11 @@ popd
 
 pushd slacker-gui
 
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
-cargo build \
+cargo auditable build \
   --release \
-  --frozen \
-  --offline \
-  --target "$TARGET"
+  --locked
 
-cargo install \
-  --frozen \
-  --offline \
-  --no-track \
-  --root "$PKG/usr" \
-  --path="." \
-  --target "$TARGET"
-
+install -Dm755 "target/release/slacker-gui" "$PKG/usr/bin/slacker-gui"
 install -Dm644 "data/nl.slackware.forge.rizitis.SlackerGui.desktop" \
   "$PKG/usr/share/applications/nl.slackware.forge.rizitis.SlackerGui.desktop"
 install -Dm644 "data/nl.slackware.forge.rizitis.slacker.policy" \
