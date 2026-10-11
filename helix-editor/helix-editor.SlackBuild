@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -34,13 +34,13 @@ PRGNAM=helix
 PKGNAM=${PRGNAM,,}-editor
 SRCVERSION=25.07.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -70,9 +70,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 mkdir -p "$PRGNAM-$SRCVERSION"
 cd "$PRGNAM-$SRCVERSION"
@@ -103,30 +103,23 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc -vV | sed -n 's/host: //p')"
 
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
-cargo build \
+cargo auditable build \
   --release \
-  --frozen \
-  --offline \
-  --target "$TARGET"
+  --locked
 
 mkdir -p "$PKG/usr/share/$PRGNAM"
-cp -r runtime "$PKG/usr/share/$PRGNAM"
-install -Dm777 target/"$TARGET/release/hx" "$PKG/usr/share/$PRGNAM/hx"
+cp -R runtime "$PKG/usr/share/$PRGNAM"
+install -Dm777 target/release/hx "$PKG/usr/share/$PRGNAM/hx"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf "$CARGO_HOME" "$PKG/usr/.cargo" "$PKG/usr/.crates*"
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Make launcher script
-mkdir -p "$PKG/usr/bin"
+mkdir -p -- "$PKG/usr/bin"
 cat > "$PKG/usr/bin/hx" << EOF
 #!/bin/bash
 HELIX_RUNTIME=/usr/lib$LIBDIRSUFFIX/helix/runtime exec /usr/share/helix/hx "\$@"
@@ -135,8 +128,8 @@ chmod 755 "$PKG/usr/bin/hx"
 
 RUNTIME_DIR="$PKG/var/lib/$PKGNAM/runtime"
 mkdir -p "$RUNTIME_DIR/grammars"
-cp -r "runtime/queries" "$RUNTIME_DIR"
-cp -r "runtime/themes" "$RUNTIME_DIR"
+cp -R "runtime/queries" "$RUNTIME_DIR"
+cp -R "runtime/themes" "$RUNTIME_DIR"
 find "runtime/grammars" -type f -name '*.so' -exec \
   install -Dsm755 {} -t "$RUNTIME_DIR/grammars" \;
 install -Dm644 runtime/tutor -t "$RUNTIME_DIR"
@@ -168,14 +161,14 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   esac
 done
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -r LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
-rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -R LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+rm -f -- "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc" -depth \( -type f -o -type d \) -empty -delete
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
 if [ -e "$CWD/slack-required" ]; then
@@ -185,6 +178,6 @@ fi
 if [ -e "$CWD/doinst.sh" ]; then
   cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
-cd "$PKG"
+cd -- "$PKG"
 
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
