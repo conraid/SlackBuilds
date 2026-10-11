@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -33,13 +33,13 @@ PRGNAM=gping
 PKGNAM="${PRGNAM,,}"
 SRCVERSION=gping-v1.21.0
 VERSION="${SRCVERSION#*-v}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -65,9 +65,9 @@ else
   SLKCFLAGS="-O2"
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/v$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -97,19 +97,12 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc -vV | sed -n 's/host: //p')"
 
-cargo fetch \
+cargo auditable build \
   --locked \
-  --target "$TARGET"
+  --release
 
-cargo build \
-  --release \
-  --frozen \
-  --offline \
-  --target "$TARGET"
-
-install -Dm755 "target/$TARGET/release/$PRGNAM" -t "$PKG/usr/bin"
+install -Dm755 "target/release/$PRGNAM" -t "$PKG/usr/bin"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf "$CARGO_HOME" "$PKG/usr/.cargo" "$PKG/usr/.crates*"
@@ -138,21 +131,21 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
