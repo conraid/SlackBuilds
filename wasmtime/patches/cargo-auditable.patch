@@ -1,0 +1,48 @@
+diff --git a/cranelift/Cargo.toml b/cranelift/Cargo.toml
+index 055c979837..3cc3631e01 100644
+--- a/cranelift/Cargo.toml
++++ b/cranelift/Cargo.toml
+@@ -64,4 +64,4 @@ disas = ["capstone"]
+ souper-harvest = ["cranelift-codegen/souper-harvest", "rayon"]
+ all-arch = ["cranelift-codegen/all-arch"]
+ all-native-arch = ["cranelift-codegen/all-native-arch"]
+-pulley = ['cranelift-codegen/pulley', 'dep:pulley-interpreter']
++pulley = ['cranelift-codegen/pulley', 'pulley-interpreter']
+diff --git a/cranelift/codegen/Cargo.toml b/cranelift/codegen/Cargo.toml
+index 43ee0e4a94..9f84972373 100644
+--- a/cranelift/codegen/Cargo.toml
++++ b/cranelift/codegen/Cargo.toml
+@@ -96,7 +96,7 @@ arm64 = []
+ s390x = []
+ riscv64 = []
+ pulley = [
+-    "dep:pulley-interpreter",
++    "pulley-interpreter",
+     "pulley-interpreter/encode",
+     "pulley-interpreter/disas",
+     "cranelift-codegen-meta/pulley",
+diff --git a/cranelift/codegen/meta/Cargo.toml b/cranelift/codegen/meta/Cargo.toml
+index ecd87fc50d..509c13676e 100644
+--- a/cranelift/codegen/meta/Cargo.toml
++++ b/cranelift/codegen/meta/Cargo.toml
+@@ -23,7 +23,7 @@ pulley-interpreter = { workspace = true, optional = true }
+ heck = "0.5.0"
+ 
+ [features]
+-pulley = ['dep:pulley-interpreter']
++pulley = ['pulley-interpreter']
+ # Include the ISLE verification specs in the ISLE compilation
+ # inputs. Only the ISLE verifier tooling needs these; normal codegen
+ # builds leave them out.
+diff --git a/crates/cranelift/Cargo.toml b/crates/cranelift/Cargo.toml
+index 381e304a2f..5a62e70a47 100644
+--- a/crates/cranelift/Cargo.toml
++++ b/crates/cranelift/Cargo.toml
+@@ -49,5 +49,5 @@ features = [
+ [features]
+ all-arch = ["cranelift-codegen/all-arch"]
+ host-arch = ["cranelift-codegen/host-arch"]
+-pulley = ["cranelift-codegen/pulley", "dep:pulley-interpreter"]
++pulley = ["cranelift-codegen/pulley", "pulley-interpreter"]
+ trace-log = ["cranelift-codegen/trace-log"]
+
