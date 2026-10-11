@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -34,13 +34,13 @@ PRGNAM=resvg
 PKGNAM=${PRGNAM,,}
 SRCVERSION=0.48.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-4}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -70,9 +70,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/v$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -103,20 +103,14 @@ mkdir -p ".cargo"
 export CARGO_HOME="$PWD/.cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc -vV | sed -n 's/host: //p')"
 
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
-cargo build \
+cargo auditable build \
   --workspace \
-  --frozen \
+  --locked \
   --release \
   --all-features \
-  --target "$TARGET"
 
-RESVG_DIR="$PWD/target/$TARGET/release"
+  RESVG_DIR="$PWD/target/release"
 
 (
   cd tools/viewsvg
@@ -125,35 +119,29 @@ RESVG_DIR="$PWD/target/$TARGET/release"
 )
 
 cargo cbuild \
-  --frozen \
+  --locked \
   --release \
   --all-features \
-  -p resvg-capi \
-  --target "$TARGET"
+  -p resvg-capi
 
-mkdir -p "$PKG/usr/bin"
-install -m755 "target/$TARGET/release/resvg" "$PKG/usr/bin/"
-install -m755 "target/$TARGET/release/usvg" "$PKG/usr/bin/"
-install -m755 "tools/viewsvg/viewsvg" "$PKG/usr/bin/"
+install -Dm755 "target/release/resvg" -t "$PKG/usr/bin/"
+install -Dm755 "target/release/usvg" -t "$PKG/usr/bin/"
+install -Dm755 "tools/viewsvg/viewsvg" -t "$PKG/usr/bin/"
 
 cargo cinstall \
-  --frozen \
+  --locked \
   --release \
   --all-features \
   -p resvg-capi \
   --destdir="$PKG" \
   --prefix="/usr" \
-  --libdir="/usr/lib$LIBDIRSUFFIX" \
-  --target "$TARGET"
+  --libdir="/usr/lib$LIBDIRSUFFIX"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf "$CARGO_HOME" "$PKG/usr/.cargo" "$PKG/usr/.crates*"
 
-# Don't ship .a files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.a
-
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -179,23 +167,23 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS CHANGELOG* LICENSE* README.md "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
-rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+rm -f -- "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
