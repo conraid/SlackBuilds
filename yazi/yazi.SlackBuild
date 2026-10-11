@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -34,13 +34,13 @@ PRGNAM=yazi
 PKGNAM=${PRGNAM,,}
 SRCVERSION=26.9.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -70,9 +70,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/v$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -103,34 +103,18 @@ mkdir -p ".cargo"
 export CARGO_HOME="$PWD/.cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc -vV | sed -n 's/host: //p')"
 
 export YAZI_GEN_COMPLETIONS=true
 export RUSTONIG_DYNAMIC_LIBONIG=1
 export VERGEN_GIT_SHA=""
 
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
-cargo build \
+cargo auditable build \
   --workspace \
   --release \
-  --frozen \
-  --offline \
-  --target "$TARGET"
+  --locked
 
-cargo install \
-  --frozen \
-  --path yazi-fm \
-  --root "$PKG/usr" \
-  --target "$TARGET"
-
-cargo install \
-  --frozen \
-  --path yazi-cli \
-  --root "$PKG/usr" \
-  --target "$TARGET"
+install -Dm0755 "target/release/yazi" "$PKG/usr/bin/yazi"
+install -Dm0755 "target/release/ya" "$PKG/usr/bin/ya"
 
 # Bash completions
 install -Dm644 "yazi-boot/completions/yazi.bash" "$PKG/usr/share/bash-completion/completions/yazi"
@@ -148,12 +132,12 @@ for size in 16 24 32 48 64 128 256 512; do
 done
 
 # Clean up Cargo build/install artifacts
-rm -rf "$CARGO_HOME"
-rm -rf "$PKG/usr/.cargo"
+rm -rf -- "$CARGO_HOME"
+rm -rf -- "$PKG/usr/.cargo"
 rm -f "$PKG/usr/.crates.toml" "$PKG/usr/.crates2.json"
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -179,19 +163,19 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a ./*.md LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
-rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+rm -f -- "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -202,5 +186,5 @@ if [ -e "$CWD/doinst.sh" ]; then
   cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
