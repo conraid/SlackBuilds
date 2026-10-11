@@ -47,7 +47,7 @@ PRGNAM=vaultwarden
 PKGNAM=${PRGNAM,,}
 SRCVERSION=1.37.4
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -116,30 +116,16 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS"
 export CXXFLAGS="$SLKCFLAGS"
-TARGET="$(rustc --print host-tuple)"
-
-cargo fetch \
-  --locked \
-  --target "$TARGET"
-
 export VW_VERSION="$VERSION"
 export LIBSQLITE3_SYS_USE_PKG_CONFIG=1
 export ZSTD_SYS_USE_PKG_CONFIG=1
-cargo build \
-  --release \
-  --frozen \
-  --offline \
-  --features sqlite \
-  --target "$TARGET"
 
-cargo install \
-  --frozen \
-  --offline \
-  --no-track \
-  --root "$PKG/usr" \
-  --path="." \
-  --features sqlite \
-  --target "$TARGET"
+cargo auditable build \
+  --release \
+  --locked \
+  --features sqlite
+
+install -Dm755 "target/release/$PRGNAM" "$PKG/usr/bin/$PRGNAM"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf -- "$CARGO_HOME"
