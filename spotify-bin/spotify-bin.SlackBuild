@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=spotify
 PKGNAM=${PRGNAM,,}-bin
-SRCVERSION=1.2.96.518.g366879e1
+SRCVERSION=1.3.4.258.gc60b10b0946a
 VERSION=$(echo "$SRCVERSION" | rev | cut -d. -f2- | rev)
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -39,7 +39,7 @@ TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -60,9 +60,9 @@ if ! [ "$ARCH" = "x86_64" ]; then
   exit 1
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$PKG"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$PKG"
 
 ar -p "$CWD/$PRGNAM-client_$VERSION."*_amd64.deb data.tar.gz | tar zxv
 
@@ -94,12 +94,12 @@ find "$PKG" -type f -name "*.so*" | while read -r library; do
   chmod 755 "$library"
 done
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 rm -rf "$PKG/usr/share/doc"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -114,5 +114,5 @@ for IMG in "$PKG/usr/share/spotify/icons"/spotify-linux-*.png; do
   install -Dm644 "$IMG" "$PKG/usr/share/icons/hicolor/$DIR/apps/spotify-client.png"
 done
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
