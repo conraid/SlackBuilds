@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -32,14 +32,14 @@ cd "$CWD" || exit
 
 PRGNAM=sitespeed.io
 PKGNAM=node-sitespeedio
-VERSION=42.7.0
+VERSION=42.8.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -78,13 +78,13 @@ case "$ARCH" in
     ;;
 esac
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
 
-mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
+mkdir -p -- "$PKG/usr/lib$LIBDIRSUFFIX"
 DESTDIR=$PKG npm install --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
-cd "$PKG"
+cd -- "$PKG"
 
 chown -R root:root .
 find . \
@@ -94,10 +94,10 @@ find . \
   -exec chmod 644 {} \;
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
+rm -rf -- "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir "$PKG/usr/etc" || true
+rmdir -- "$PKG/usr/etc" || true
 
 # Remove unneeded files.
 find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
@@ -115,15 +115,15 @@ sed "s|$PKG||g" -i "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/sitespeed.io/node_mod
 sed "s|$PKG||g" -i "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/sitespeed.io/node_modules/cpu-features/build/config.gypi"
 
 # Remove prebuilds not matching our platform
-if [ -d "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" ]; then
+if [[ -d "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" ]]; then
   find "$PKG/usr/lib${LIBDIRSUFFIX}/node_modules" -type d -name "prebuilds" | while read -r PREPATH; do
     for DIR in "$PREPATH"/*/; do
-      [ -d "$DIR" ] || continue
+      [[ -d "$DIR" ]] || continue
       DIR_NAME=$(basename "$DIR")
 
       if [[ "$DIR_NAME" != *"$NODE_PLAT"* || "$DIR_NAME" == *"-musl"* ]]; then
         echo "  Removing unused platform: $DIR_NAME"
-        rm -rf "$DIR"
+        rm -rf -- "$DIR"
       fi
     done
   done
@@ -148,16 +148,16 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   esac
 done
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
