@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 # Based on https://slackbuilds.org/slackbuilds/14.2/network/nginx/nginx.SlackBuild
 
@@ -33,14 +33,14 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=nginx
-VERSION=1.31.6
+VERSION=1.31.7
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -70,12 +70,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
-rm -rf "$PKGNAM-$VERSION"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
+rm -rf -- "$PKGNAM-$VERSION"
 tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
-cd "$PKGNAM-$VERSION"
+cd -- "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -153,7 +153,7 @@ make
 make DESTDIR="$PKG" INSTALLDIRS=vendor INSTALLVENDORMAN3DIR=/usr/man/man3 install
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -203,7 +203,7 @@ chmod 750 "$PKG/var/log/$PKGNAM"
 
 # Create sub-directory for virtual servers.
 mkdir "$PKG/etc/$PKGNAM/conf.d"
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 
 # Don't clobber config files
 find "$PKG/etc/$PKGNAM" -type f ! -name "*.default" -print0 | while IFS= read -r -d '' i; do
@@ -219,12 +219,12 @@ cp -a CHANGES* LICENSE README "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
