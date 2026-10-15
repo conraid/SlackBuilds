@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 #
 set -euo pipefail
 
@@ -31,14 +31,14 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=mu
-VERSION=1.14.3
+VERSION=1.14.4
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -68,12 +68,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
-rm -rf "$PKGNAM-$VERSION"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
+rm -rf -- "$PKGNAM-$VERSION"
 tar xvf "$CWD/$PKGNAM-$VERSION.tar.xz"
-cd "$PKGNAM-$VERSION"
+cd -- "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -119,9 +119,12 @@ meson setup \
   --wrap-mode       nodownload \
   -D                b_lto=true \
   -D                b_pie=true \
-  -D                use-embedded-fmt=true \
-  -D                use-embedded-cli11=true \
-  -D                cld2=enabled \
+  -D                scm=enabled \
+  -D                cld2=disabled \
+  -D                readline=enabled \
+  -D                bash-completion=enabled \
+  -D                fish-completion=enabled \
+  -D                zsh-completion=enabled \
   -D                tests=disabled \
   ..
 
@@ -130,7 +133,7 @@ DESTDIR=$PKG ninja install
 cd ..
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -156,24 +159,24 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
 if [ -d "$PKG/usr/info" ]; then
-  rm -f "$PKG/usr/info/dir"
-  gzip -9 "$PKG/usr/info"/*.info || true
+  rm -f -- "$PKG/usr/info/dir"
+  gzip -9 -- "$PKG/usr/info"/*.info || true
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
-cp -a AUTHORS COPYING ChangeLog HACKING NEWS* README* TODO "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
+cp -a AUTHORS COPYING NEWS* README* IDEAS* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-rm -rf "$PKG/usr/share/doc"
+rm -rf -- "$PKG/usr/share/doc"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
 if [ -e "$CWD/slack-required" ]; then
@@ -188,5 +191,5 @@ if [ -e "$CWD/douninst.sh" ]; then
   cat "$CWD/douninst.sh" > "$PKG/install/douninst.sh"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
