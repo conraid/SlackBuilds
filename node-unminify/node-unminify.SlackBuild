@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -34,13 +34,13 @@ PRGNAM=unminify
 PKGNAM=node-${PRGNAM,,}
 SRCVERSION=2.0.0
 VERSION="${SRCVERSION:0:7}"
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-7}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -62,10 +62,10 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
 
-cd "$TMP"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -77,10 +77,10 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
+mkdir -p -- "$PKG/usr/lib$LIBDIRSUFFIX"
 DESTDIR=$PKG npm install --location=global --no-bin-links "$(npm pack | tail -1)"
 
-cd "$PKG"
+cd -- "$PKG"
 
 chown -R root:root .
 find -L . \
@@ -96,14 +96,14 @@ find "$PKG" -name "package.json" \
   -e "s|$CWD||g" \
   -i '{}' \;
 
-mkdir -p "$PKG/usr/bin"
-ln -s /usr/lib"$LIBDIRSUFFIX/node_modules/unminify/bin/cli.js" "$PKG/usr/bin/unminify"
+mkdir -p -- "$PKG/usr/bin"
+ln -s "/usr/lib$LIBDIRSUFFIX/node_modules/unminify/bin/cli.js" "$PKG/usr/bin/unminify"
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
+rm -rf -- "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir "$PKG/usr/etc" || true
+rmdir -- "$PKG/usr/etc" || true
 
 # Remove unneeded files.
 find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
@@ -115,16 +115,16 @@ find "$PKG" -name "package.json" \
   -e "s|$CWD||g" \
   -i '{}' \;
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a LICENSE ./*.md "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
