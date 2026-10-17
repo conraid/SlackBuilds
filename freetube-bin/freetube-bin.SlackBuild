@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -32,13 +32,13 @@ cd "$CWD" || exit
 PRGNAM=freetube
 PKGNAM=${PRGNAM,,}-bin
 VERSION=0.25.3_beta
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$(uname -m)" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -60,13 +60,13 @@ else
   echo "$ARCH architecture is not supported"
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$PKG"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$PKG"
 
 ar p "$CWD/${PRGNAM}_${VERSION}_$DEBARCH.deb" data.tar.xz | tar xJv
-mkdir -p "$PKG/usr/bin"
-ln -s /opt/FreeTube/"$PRGNAM" "$PKG/usr/bin/$PKGNAM"
+mkdir -p -- "$PKG/usr/bin"
+ln -s "/opt/FreeTube/$PRGNAM" "$PKG/usr/bin/$PKGNAM"
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -84,14 +84,14 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   esac
 done || true
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 mv "$PKG/usr/share/doc/$PRGNAM"/* "$PKG/usr/doc/$PKGNAM-$VERSION"
 rm -rf "$PKG/usr/share/doc"
 cp -a "$PKG/usr/share/$PKGNAM"/LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
@@ -99,5 +99,5 @@ if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
