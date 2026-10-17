@@ -32,7 +32,7 @@ cd "$CWD" || exit
 PRGNAM=pdfsam-basic
 PKGNAM=pdfsam-bin
 VERSION=6.0.6
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -89,7 +89,7 @@ fi
 mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
 cp -a . "$PKG/usr/share/$PRGNAM"
 
-ln -s /usr/share/"$PRGNAM/bin/pdfsam.sh" "$PKG/usr/bin/pdfsam"
+ln -s "/usr/share/$PRGNAM/bin/pdfsam.sh" "$PKG/usr/bin/pdfsam"
 
 # Fix permissions for all shared objects (.so)
 find "$PKG" -type f -name "*.so*" | while read -r library; do
