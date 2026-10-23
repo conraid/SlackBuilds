@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -31,14 +31,14 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=aide
-VERSION=0.19.4
+VERSION=0.19.5
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -68,12 +68,12 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
-rm -rf "$PKGNAM-$VERSION"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
+rm -rf -- "$PKGNAM-$VERSION"
 tar xvf "$CWD/$PKGNAM-$VERSION.tar.gz"
-cd "$PKGNAM-$VERSION"
+cd -- "$PKGNAM-$VERSION"
 
 chown -R root:root .
 find -L . \
@@ -106,7 +106,7 @@ make
 make DESTDIR="$PKG" install
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -132,7 +132,7 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
@@ -143,19 +143,19 @@ install -Dm644 "$CWD/files/aide.conf" "$PKG/etc/aide/aide.conf.new"
 # Make log and database dir
 mkdir -p "$PKG/var"/{log,lib}/aide/
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS COPYING ChangeLog NEWS README Todo contrib "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 # Copy README for Slackware. Thanks to SBo.
 cat "$CWD/files/README.Slackware" > "$PKG/usr/doc/$PKGNAM-$VERSION/README.Slackware"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
