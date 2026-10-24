@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -31,7 +31,7 @@ cd "$(dirname "$0")" ; CWD=$PWD
 
 PRGNAM=obs-studio
 PKGNAM=${PRGNAM,,}
-SRCVERSION=32.2.2
+SRCVERSION=33.0.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -39,7 +39,7 @@ TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -69,12 +69,55 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz" || tar xvf "$CWD/$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
+
+# Function to retrieve the submodule hash from OBS Studio.
+# Exits with an error if the API fails or if the hash is not found.
+get_obs_submodule_hash() {
+  local hash
+
+  hash=$(curl -fsS "https://api.github.com/repos/obsproject/obs-studio/git/trees/$VERSION?recursive=1" |
+    jq -e -r --arg PATH "$1" '.tree[] | select(.path==$PATH) | .sha') || {
+    echo "Error: unable to retrieve hash for submodule $1" >&2
+    exit 1
+  }
+
+  if [[ -z "$hash" || "$hash" == "null" ]]; then
+    echo "Error: unable to retrieve hash for submodule $1" >&2
+    exit 1
+  fi
+
+  echo "$hash"
+}
+
+# Check and clone obs-browser if missing.
+if [[ ! -f plugins/obs-browser/CMakeLists.txt ]]; then
+  COMMIT_OBS_BROWSER=$(get_obs_submodule_hash "plugins/obs-browser")
+
+  git clone https://github.com/obsproject/obs-browser.git plugins/obs-browser
+  git -C plugins/obs-browser checkout "$COMMIT_OBS_BROWSER"
+fi
+
+# Check and clone obs-websocket if missing.
+if [[ ! -f plugins/obs-websocket/CMakeLists.txt ]]; then
+  COMMIT_OBS_WEBSOCKET=$(get_obs_submodule_hash "plugins/obs-websocket")
+
+  git clone https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
+  git -C plugins/obs-websocket checkout "$COMMIT_OBS_WEBSOCKET"
+fi
+
+# Check and clone libdshowcapture if missing.
+if [[ ! -f deps/libdshowcapture/src/CMakeLists.txt ]]; then
+  COMMIT_LIBDSHOWCAPTURE=$(get_obs_submodule_hash "deps/libdshowcapture/src")
+
+  git clone https://github.com/obsproject/libdshowcapture.git deps/libdshowcapture/src
+  git -C deps/libdshowcapture/src checkout "$COMMIT_LIBDSHOWCAPTURE"
+fi
 
 chown -R root:root .
 find -L . \
@@ -99,7 +142,7 @@ fi
 
 mkdir -p build
 cd build
-cmake -Wno-dev \
+cmake -Wno-author \
   -DCMAKE_C_FLAGS:STRING="$SLKCFLAGS -Wno-error=calloc-transposed-args -Wno-error=deprecated-declarations" \
   -DCMAKE_CXX_FLAGS:STRING="$SLKCFLAGS -Wno-error=stringop-overflow -Wno-error=deprecated-declarations" \
   -DCMAKE_INSTALL_PREFIX="/usr" \
@@ -109,10 +152,11 @@ cmake -Wno-dev \
   -DENABLE_JACK="ON" \
   -DENABLE_VST="ON" \
   -DENABLE_LIBFDK="ON" \
-  -DENABLE_NEW_MPEGTS_OUTPUT="ON" \
+  -DENABLE_NEW_MPEGTS_OUTPUT="OFF" \
   -DENABLE_WEBRTC="ON" \
   -DENABLE_AJA="OFF" \
   -DOBS_VERSION_OVERRIDE="$VERSION" \
+  -DCMAKE_COMPILE_WARNING_AS_ERROR="OFF" \
   ..
 
 make
@@ -120,7 +164,7 @@ make DESTDIR="$PKG" install
 cd ..
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -146,17 +190,17 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a AUTHORS COMMIT* CONTRIBUTING* COPYING README* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
 if [ -e "$CWD/slack-required" ]; then
@@ -171,5 +215,5 @@ fi
 # Fix libpath in pkgconfig files
 sed -i "/^libdir/s/lib$/lib${LIBDIRSUFFIX}/" "$PKG/usr/lib$LIBDIRSUFFIX"/pkgconfig/*.pc
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
