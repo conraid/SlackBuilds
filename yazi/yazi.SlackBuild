@@ -34,7 +34,7 @@ PRGNAM=yazi
 PKGNAM=${PRGNAM,,}
 SRCVERSION=26.9.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -111,7 +111,8 @@ export VERGEN_GIT_SHA=""
 cargo auditable build \
   --workspace \
   --release \
-  --locked
+  --locked \
+  --no-default-features
 
 install -Dm0755 "target/release/yazi" "$PKG/usr/bin/yazi"
 install -Dm0755 "target/release/ya" "$PKG/usr/bin/ya"
