@@ -34,7 +34,7 @@ PRGNAM=Tauon
 PKGNAM=python-tauon-music-box
 SRCVERSION=13.1.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -68,7 +68,7 @@ cd -- "$PRGNAM-$SRCVERSION"
 get_tauon_submodule_hash() {
   local hash
 
-  hash=$(curl -fsS "https://api.github.com/repos/Taiko2k/Tauon/git/trees/v13.1.0?recursive=1" |
+  hash=$(curl -fsS "https://api.github.com/repos/Taiko2k/Tauon/git/trees/v$VERSION?recursive=1" |
     jq -e -r --arg PATH "$1" '.tree[] | select(.path==$PATH) | .sha') || {
     echo "Error: unable to retrieve hash for submodule $1" >&2
     exit 1
