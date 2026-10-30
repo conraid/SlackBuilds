@@ -31,13 +31,13 @@ cd "$CWD" || exit
 PRGNAM=apcu
 PKGNAM=php-apcu
 VERSION=5.1.28
-BUILD=${BUILD:-12}
+BUILD=${BUILD:-13}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
   i?86) ARCH=i686 ;;
   arm*) ARCH=arm ;;
@@ -67,9 +67,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$VERSION"
 tar xzvf "$CWD/$PRGNAM-$VERSION.tgz"
 cd "$PRGNAM-$VERSION"
@@ -98,16 +98,16 @@ make
 make INSTALL_ROOT="$PKG" install
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 strip --strip-unneeded "$PKG/usr/lib$LIBDIRSUFFIX/php/extensions/apcu.so"
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a LICENSE NOTICE README* TECHNOTES.txt TODO "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -117,5 +117,5 @@ cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 # Add apc.ini example
 install -Dm644 "$CWD/files/apcu.ini" "$PKG/etc/php.d/apcu.ini.new"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
