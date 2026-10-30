@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -31,15 +31,15 @@ cd "$CWD" || exit
 
 PRGNAM=pulsar
 PKGNAM=${PRGNAM,,}-bin
-SRCVERSION=1.132.1
+SRCVERSION=1.133.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -59,9 +59,9 @@ if ! [ "$ARCH" = "x86_64" ]; then
   echo "$ARCH is not supported."
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/Linux.$PRGNAM-$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -74,9 +74,9 @@ find . \
   -exec chmod 644 {} \;
 
 mkdir -p "$PKG/opt/$PRGNAM"
-cp -r . "$PKG/opt/$PRGNAM"
+cp -R . "$PKG/opt/$PRGNAM"
 
-mkdir -p "$PKG/usr/bin"
+mkdir -p -- "$PKG/usr/bin"
 ln -s /opt/pulsar/resources/pulsar.sh "$PKG/usr/bin/pulsar"
 
 # Fix all broken python3 symlinks in node_gyp_bins directories
@@ -104,6 +104,7 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
       ;;
     *"shared object"*)
       strip --strip-unneeded "$binary" 2>/dev/null || true
+      chmod 755 "$binary"
       ;;
     *ELF*)
       strip --strip-all "$binary" 2>/dev/null || true
@@ -119,19 +120,19 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 shopt -s nullglob
-cp -r "$PKG/opt/pulsar"/LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
+cp -R "$PKG/opt/pulsar"/LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
 shopt -u nullglob
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -142,7 +143,7 @@ install -Dm644 "$CWD/files/$PRGNAM.desktop" "$PKG/usr/share/applications/$PRGNAM
 
 install -Dm644 "resources/pulsar.svg" -t "$PKG/usr/share/icons/hicolor/scalable/apps"
 mkdir -p "$PKG/usr/share/icons/"
-cp -r "$CWD/files/hicolor" "$PKG/usr/share/icons/"
+cp -R "$CWD/files/hicolor" "$PKG/usr/share/icons/"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
