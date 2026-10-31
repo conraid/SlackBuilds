@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -31,15 +31,15 @@ cd "$CWD" || exit
 
 PRGNAM=weasis
 PKGNAM=weasis-bin
-SRCVERSION=4.7.3
+SRCVERSION=4.8.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -62,9 +62,9 @@ else
   exit 1
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 mkdir -p "$PRGNAM-$SRCVERSION"
 cd "$PRGNAM-$SRCVERSION"
@@ -72,7 +72,7 @@ cd "$PRGNAM-$SRCVERSION"
 ar -x "$CWD/${PRGNAM}_$SRCVERSION-1_$DEBARCH.deb"
 tar --zstd -f data.tar.zst -xC "$PKG"
 
-cd "$PKG"
+cd -- "$PKG"
 
 chown -R root:root .
 find . \
@@ -110,23 +110,23 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 cp "$PKG/opt/$PRGNAM/share/doc/copyright" "$PKG/usr/doc/$PKGNAM-$VERSION"
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-mkdir -p "$PKG/usr/bin"
+mkdir -p -- "$PKG/usr/bin"
 ln -s "/opt/$PRGNAM/bin/Weasis" "$PKG/usr/bin/weasis"
 ln -s "/opt/$PRGNAM/bin/Dicomizer" "$PKG/usr/bin/dicomizer"
 
@@ -137,5 +137,5 @@ install -Dm644 "$PKG/opt/$PRGNAM/lib/$PRGNAM-Dicomizer.desktop" "$PKG/usr/share/
 # Add an icon
 install -Dm644 "$PKG/opt/$PRGNAM/lib/Weasis.png" "$PKG/usr/share/pixmaps/Weasis.png"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
