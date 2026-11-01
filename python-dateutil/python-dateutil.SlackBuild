@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=python_dateutil
 PKGNAM=${PRGNAM//_/-}
-VERSION=3.0.0
+VERSION=4.0.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -69,10 +69,8 @@ find -L . \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
 
-# unshare -n python3 -m build --wheel --no-isolation
-# python3 -m installer --destdir "$PKG" dist/*.whl
-# Use setup because installer requires setuptools_scm<8
-python3 setup.py install --root="$PKG"
+python3 -m build --wheel --no-isolation
+python3 -m installer --destdir "$PKG" dist/*.whl
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
