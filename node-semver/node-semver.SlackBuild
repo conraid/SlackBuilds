@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -32,14 +32,14 @@ cd "$CWD" || exit
 
 PRGNAM=semver
 PKGNAM=node-${PRGNAM,,}
-VERSION=7.8.5
-BUILD=${BUILD:-3}
+VERSION=7.8.6
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -61,13 +61,13 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
 
-mkdir -p "$PKG/usr/lib$LIBDIRSUFFIX"
+mkdir -p -- "$PKG/usr/lib$LIBDIRSUFFIX"
 DESTDIR=$PKG npm install --location=global --prefix "$PKG/usr" "$CWD/$PRGNAM-$VERSION.tgz"
 
-cd "$PKG"
+cd -- "$PKG"
 
 chown -R root:root .
 find -L . \
@@ -77,10 +77,10 @@ find -L . \
   -exec chmod 644 {} \;
 
 # Remove root node_modules
-rm -rf "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
+rm -rf -- "$PKG/usr/lib$LIBDIRSUFFIX/node_modules/root"
 
 # Remove empty dir
-rmdir "$PKG/usr/etc" || true
+rmdir -- "$PKG/usr/etc" || true
 
 # Remove unneeded files.
 find "$PKG/usr" \( -name '.git*' -o -name '.travis.yml' \) -exec rm -f {} \;
@@ -92,15 +92,15 @@ find "$PKG" -name "package.json" \
   -e "s|$CWD||g" \
   -i '{}' \;
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
