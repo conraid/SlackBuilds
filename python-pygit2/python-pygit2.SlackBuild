@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=pygit2
 PKGNAM=${PRGNAM,,} PKGNAM=python-${PKGNAM//_/-}
-SRCVERSION=1.20.0
+SRCVERSION=1.21.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -84,6 +84,10 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
     done
   fi
 fi
+
+# Remove setuptools exclusions: the reported bug only affects PyPy on Windows.
+# They unnecessarily prevent building with the system setuptools on Linux.
+sed -i 's/setuptools!=84.2.0,!=84.2.1/setuptools/' pyproject.toml
 
 python3 -m build --wheel --no-isolation
 python3 -m installer --destdir "$PKG" dist/*.whl
