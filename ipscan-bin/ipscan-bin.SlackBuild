@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=ipscan
 PKGNAM=ipscan-bin
-VERSION=3.12.1
+VERSION=3.12.2
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -62,7 +62,7 @@ fi
 rm -rf -- "$PKG"
 mkdir -p "$PKG" "$OUTPUT"
 
-install -Dm644 "$CWD/$PRGNAM-linux64-$VERSION.jar" -t "$PKG/usr/share/$PRGNAM/"
+install -Dm644 "$CWD/$PRGNAM-$VERSION-linux64.jar" -t "$PKG/usr/share/$PRGNAM/"
 install -Dm755 "$CWD/files/$PRGNAM.sh" "$PKG/usr/bin/$PRGNAM"
 
 mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
