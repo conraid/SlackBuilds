@@ -1,0 +1,19 @@
+diff -Naupr a/setup.py b/setup.py
+--- a/setup.py	2026-11-15 21:38:12.000000000 +0100
++++ b/setup.py	2026-11-16 15:36:08.578736079 +0100
+@@ -12,11 +12,12 @@ completions_bash = glob('completions/bas
+ languages  = [path.splitext(path.split(po_file)[1])[0]
+               for po_file in glob('lang/*.po')]
+ 
+-
+ class build(orig_build):
+-    """Subclass build command to add a subcommand for building .mo files."""
+-    sub_commands = orig_build.sub_commands + [('build_mo', None)]
++    """Build command including gettext translations."""
+ 
++    def run(self):
++        self.run_command('build_mo')
++        super().run()
+ 
+ class build_mo(Command):
+ 
