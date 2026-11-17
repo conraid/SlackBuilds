@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING). If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -32,15 +32,15 @@ cd "$CWD" || exit
 
 PRGNAM=mosquitto
 PKGNAM=${PRGNAM,,}
-SRCVERSION=2.1.2
+SRCVERSION=2.1.4
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -70,9 +70,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-$SRCVERSION"
 tar xvf "$CWD/$PRGNAM-$SRCVERSION.tar.gz"
 cd "$PRGNAM-$SRCVERSION"
@@ -99,7 +99,6 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-
 cmake -B build \
   -D CMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -D_GNU_SOURCE" \
   -D CMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG -D_GNU_SOURCE" \
@@ -114,13 +113,13 @@ cmake -B build \
   -D WITH_SYSTEMD=OFF \
   -D WITH_WEBSOCKETS=ON \
   -D WITH_TESTS=OFF \
-  -Wno-dev
+  -Wno-author
 
 cmake --build build
 DESTDIR="$PKG" cmake --install build
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -146,23 +145,23 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a CONTRIBUTING* LICENSE* ChangeLog* NOTICE* README* SECURITY* "$PKG/usr/doc/$PKGNAM-$VERSION" 2>/dev/null || true
-rm -f "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
+rm -f -- "$PKG/usr/doc/$PKGNAM-$VERSION"/INSTALL*
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
