@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 CWD=$(cd "$(dirname "$0")" && pwd)
@@ -31,14 +31,14 @@ cd "$CWD" || exit
 
 PRGNAM=VueScan
 PKGNAM=${PRGNAM,,}-bin
-VERSION=9.8.59
+VERSION=9.8.60
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -61,9 +61,9 @@ else
   exit 1
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM"
 tar xvf "$CWD/vuex$LIBDIRSUFFIX-$VERSION.tgz"
 cd "$PRGNAM"
@@ -95,11 +95,11 @@ find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
   esac
 done || true
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
@@ -108,5 +108,5 @@ cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
 install -Dm644 "$CWD/files/vuescan.desktop" "$PKG/usr/share/applications/vuescan.desktop"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
