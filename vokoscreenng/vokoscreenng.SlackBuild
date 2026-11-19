@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=vokoscreenNG
 PKGNAM=${PRGNAM,,}
-SRCVERSION=4.11.1
+SRCVERSION=4.11.2
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -106,7 +106,6 @@ make
 install -Dm755 "$PRGNAM" "$PKG/usr/bin/$PRGNAM"
 install -Dm644 src/applications/"$PRGNAM.desktop" "$PKG/usr/share/applications/$PRGNAM.desktop"
 install -Dm644 src/applications/"$PRGNAM.png" "$PKG/usr/share/pixmaps/$PRGNAM.png"
-install -Dm644 info-licences-changelog-install/Flatpak/vokoscreen-flatpak-qt/vokoscreenNG.appdata.xml "$PKG/usr/share/metainfo/vokoscreenNG.appdata.xml"
 install -Dm755 "$CWD/files/$PRGNAM."*sh -t "$PKG/etc/profile.d/"
 
 # Don't ship .la files:
