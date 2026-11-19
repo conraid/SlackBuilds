@@ -45,9 +45,9 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=postgresql
-VERSION=18.4
+VERSION=19.0
 PG_VERSION=$(echo "$VERSION" | cut -d. -f1)
-BUILD=${BUILD:-6}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -249,9 +249,7 @@ mkdir -p "$PKG/etc/logrotate.d"
 sed "s|%PG_VERSION%|$PG_VERSION|g" "$CWD/files/$PKGNAM".logrotate > "$PKG/etc/logrotate.d/$PKGNAM".new
 
 # Install setup script
-mkdir -p "$PKG/var/log/setup"
-sed "s%@PG_VERSION@%$PG_VERSION%" "$CWD/files/setup.$PKGNAM" > "$PKG/var/log/setup/setup.$PKGNAM"
-chmod 755 "$PKG/var/log/setup/setup.$PKGNAM"
+sed "s%@PG_VERSION@%$PG_VERSION%" "$CWD/files/setup.$PKGNAM" > "$PKG/usr/doc/$PKGNAM-$VERSION/setup-init.sh"
 
 mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"

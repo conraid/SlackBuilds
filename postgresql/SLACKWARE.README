@@ -6,8 +6,8 @@ the trick.
 For production level log file handling please read
 http://www.postgresql.org/docs/%PG_VERSION%/interactive/logfile-maintenance.html
 
-In order to start postgresql at boot and stop it properly at shutdown, 
-make sure rc.postgresql is executable and add the following lines to 
+In order to start postgresql at boot and stop it properly at shutdown,
+make sure rc.postgresql is executable and add the following lines to
 the following files:
 
 	/etc/rc.d/rc.local
@@ -29,3 +29,7 @@ Additionally, rc.postgresql script has additional modes for stop/restart:
   unclean-stop|unclean-restart (i.e. pg_ctl 'immediate' mode)
 See http://www.postgresql.org/docs/%PG_VERSION%/static/app-pg-ctl.html
 
+---
+
+If you need an initialization script, you can find an optional one in
+`/usr/doc/postgresql-%VERSION%/setup-init.sh`.
