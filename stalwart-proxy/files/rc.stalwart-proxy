@@ -1,0 +1,102 @@
+#!/bin/sh
+#
+# /etc/rc.d/rc.stalwart-proxy
+#
+
+BIN=/usr/bin/stalwart-proxy
+CONFIG=/etc/stalwart/proxy/config.toml
+ENVFILE=/etc/stalwart/proxy/config.env
+PIDFILE=/run/stalwart-proxy.pid
+LOGFILE=/var/log/stalwart-proxy.log
+
+start() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "stalwart-proxy is already running."
+    return 0
+  fi
+
+  echo "Starting stalwart-proxy..."
+
+  touch "$LOGFILE"
+  chown stalwart:stalwart "$LOGFILE"
+
+  PID=$(su -s /bin/sh stalwart -c "
+        set -a
+        [ ! -r '$ENVFILE' ] || . '$ENVFILE'
+        set +a
+        ulimit -n 65536
+        nohup '$BIN' '$CONFIG' >> '$LOGFILE' 2>&1 </dev/null &
+        echo \$!
+    ")
+
+  if [ -n "$PID" ] && kill -0 "$PID" 2> /dev/null; then
+    echo "$PID" > "$PIDFILE"
+    echo "stalwart-proxy started (PID: $PID)."
+  else
+    echo "Failed to start stalwart-proxy."
+    return 1
+  fi
+}
+
+stop() {
+  if [ ! -s "$PIDFILE" ]; then
+    echo "stalwart-proxy is not running."
+    return 0
+  fi
+
+  PID=$(cat "$PIDFILE")
+
+  if ! kill -0 "$PID" 2> /dev/null; then
+    rm -f "$PIDFILE"
+    echo "stalwart-proxy is not running."
+    return 0
+  fi
+
+  echo "Stopping stalwart-proxy..."
+  kill -INT "$PID"
+
+  COUNT=0
+  while kill -0 "$PID" 2> /dev/null && [ "$COUNT" -lt 30 ]; do
+    sleep 1
+    COUNT=$((COUNT + 1))
+  done
+
+  if kill -0 "$PID" 2> /dev/null; then
+    echo "stalwart-proxy did not stop, sending SIGKILL."
+    kill -KILL "$PID"
+  fi
+
+  rm -f "$PIDFILE"
+  echo "stalwart-proxy stopped."
+}
+
+status() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "stalwart-proxy is running (PID: $(cat "$PIDFILE"))."
+  else
+    echo "stalwart-proxy is not running."
+    return 1
+  fi
+}
+
+case "$1" in
+  start)
+    start
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    stop
+    start
+    ;;
+  status)
+    status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
+
+exit $?
