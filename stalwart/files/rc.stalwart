@@ -1,0 +1,127 @@
+#!/bin/sh
+#
+# /etc/rc.d/rc.stalwart
+#
+
+BIN=/usr/bin/stalwart
+CONFIG=/etc/stalwart/config.json
+ENVFILE=/etc/stalwart/config.env
+RUNDIR=/run/stalwart
+PIDFILE=$RUNDIR/stalwart.pid
+LOGFILE=/var/log/stalwart.log
+
+start() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "stalwart is already running."
+    return 0
+  fi
+
+  rm -f "$PIDFILE"
+
+  if [ ! -x "$BIN" ]; then
+    echo "stalwart binary not found."
+    return 1
+  fi
+
+  if [ ! -r "$CONFIG" ]; then
+    echo "Configuration file not found: $CONFIG"
+    return 1
+  fi
+
+  mkdir -p "$RUNDIR"
+  chown stalwart:stalwart "$RUNDIR"
+  chmod 0700 "$RUNDIR"
+
+  touch "$LOGFILE"
+  chown stalwart:stalwart "$LOGFILE"
+
+  echo "Starting stalwart..."
+
+  su -s /bin/sh stalwart -c "
+        umask 0077
+        ulimit -n 1048576 || exit 1
+        set -a
+        . '$ENVFILE'
+        set +a
+        echo \$\$ > '$PIDFILE'
+        exec '$BIN' --config='$CONFIG'
+    " >> "$LOGFILE" 2>&1 < /dev/null &
+
+  COUNT=0
+  while [ ! -s "$PIDFILE" ] && [ "$COUNT" -lt 10 ]; do
+    sleep 1
+    COUNT=$((COUNT + 1))
+  done
+
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "stalwart started (PID: $(cat "$PIDFILE"))."
+    return 0
+  fi
+
+  rm -f "$PIDFILE"
+  echo "Failed to start stalwart. Check $LOGFILE."
+  return 1
+}
+
+stop() {
+  if [ ! -s "$PIDFILE" ]; then
+    echo "stalwart is not running."
+    return 0
+  fi
+
+  PID=$(cat "$PIDFILE")
+
+  if ! kill -0 "$PID" 2> /dev/null; then
+    rm -f "$PIDFILE"
+    echo "stalwart is not running."
+    return 0
+  fi
+
+  echo "Stopping stalwart..."
+  kill -INT "$PID"
+
+  COUNT=0
+  while kill -0 "$PID" 2> /dev/null && [ "$COUNT" -lt 30 ]; do
+    sleep 1
+    COUNT=$((COUNT + 1))
+  done
+
+  if kill -0 "$PID" 2> /dev/null; then
+    echo "stalwart did not stop, sending SIGKILL."
+    kill -KILL "$PID"
+  fi
+
+  rm -f "$PIDFILE"
+  echo "stalwart stopped."
+}
+
+status() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "stalwart is running (PID: $(cat "$PIDFILE"))."
+  else
+    echo "stalwart is not running."
+    return 1
+  fi
+}
+
+case "$1" in
+  start)
+    start
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    stop
+    start
+    ;;
+  status)
+    status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
+
+exit $?
