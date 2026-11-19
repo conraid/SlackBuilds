@@ -25,7 +25,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 # Based on https://slackbuilds.org/slackbuilds/14.2/system/clamav/clamav.SlackBuild
 
@@ -49,7 +49,7 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=clamav
-SRCVERSION=1.5.4
+SRCVERSION=1.5.5
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -58,7 +58,7 @@ PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 COUNTRY=${COUNTRY:-it}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
@@ -88,9 +88,9 @@ else
   LIBDIRSUFFIX=""
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PKGNAM-$SRCVERSION"
 tar xvf "$CWD/$PKGNAM-$SRCVERSION.tar.gz"
 cd "$PKGNAM-$SRCVERSION"
@@ -142,7 +142,7 @@ sed -i \
 
 mkdir -p build
 cd build
-cmake -Wno-dev -GNinja \
+cmake -Wno-author -GNinja \
   -DCMAKE_C_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_CXX_FLAGS_RELEASE:STRING="$SLKCFLAGS -DNDEBUG" \
   -DCMAKE_BUILD_TYPE="Release" \
@@ -179,7 +179,7 @@ DESTDIR=$PKG ninja install
 cd ..
 
 # Don't ship .la files:
-rm -f "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
 # Stripping ELF binaries and libraries
 find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
@@ -205,7 +205,7 @@ if [ -d "$PKG/usr/man" ]; then
     case "$TARGET" in
       "$PKG"/*) TARGET="${TARGET#"$PKG"}" ;;
     esac
-    ln -s "${TARGET}.gz" "${i}.gz" && rm "$i"
+    ln -s "${TARGET}.gz" "${i}.gz" && rm -- "$i"
   done < <(find -P "$PKG/usr/man" -type l 2>/dev/null)
   find -P "$PKG/usr/man" -depth -type d -empty -delete
 fi
@@ -240,17 +240,17 @@ chmod 660 "$PKG/var/log/clamav/clamd.log.new" \
 chown -R clamav:clamav "$PKG/var/lib/clamav" "$PKG/var/log/clamav" \
   "$PKG/run/clamav"
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -R AUTHORS BUGS COPYING* ChangeLog FAQ NEWS README UPGRADE docs/*.pdf docs/html examples "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
