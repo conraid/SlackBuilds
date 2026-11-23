@@ -1,0 +1,25 @@
+diff -Naupr a/muse/framework/cmake/MuseCreateModule.cmake b/muse/framework/cmake/MuseCreateModule.cmake
+--- a/muse/framework/cmake/MuseCreateModule.cmake	2026-11-02 10:49:48.000000000 +0100
++++ b/muse/framework/cmake/MuseCreateModule.cmake	2026-11-22 15:17:21.480298469 +0100
+@@ -209,4 +209,21 @@ function(fixup_qml_module_dependencies t
+         # don't seem to have this problem.
+         add_dependencies(${target_name}_qmltyperegistration ${target_name})
+     endif()
++        # Qt 6.12: exclude qmlcachegen sources from unity builds
++    get_target_property(all_sources ${target_name} SOURCES)
++    if (all_sources)
++        set(qmlcache_sources "")
++        foreach (source IN LISTS all_sources)
++            if (source MATCHES "/\\.rcc/qmlcache/")
++                list(APPEND qmlcache_sources ${source})
++            endif()
++        endforeach()
++        if (qmlcache_sources)
++            set_source_files_properties(${qmlcache_sources}
++                TARGET_DIRECTORY ${target_name}
++                PROPERTIES
++                SKIP_UNITY_BUILD_INCLUSION ON
++            )
++        endif()
++    endif()
+ endfunction()
