@@ -26,7 +26,7 @@ perms() {
 perms etc/rc.d/rc.stalwart-proxy.new
 config etc/stalwart/proxy/config.env.new
 config etc/stalwart/proxy/config.toml.new
-config etc/stalwart/proxy/mappings.tsv.new
+config etc/stalwart/proxy/mappings/mappings.tsv.new
 
 if command -v setcap > /dev/null 2>&1; then
   chroot . setcap cap_net_bind_service=+ep usr/bin/stalwart-proxy

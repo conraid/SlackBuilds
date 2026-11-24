@@ -34,7 +34,7 @@ PRGNAM=proxy
 PKGNAM=stalwart-${PRGNAM,,}
 SRCVERSION=2.0.0
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-1}
+BUILD=${BUILD:-2}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -119,7 +119,7 @@ install -d -o stalwart -g stalwart -m 0750 "$PKG/etc/stalwart/proxy"
 
 install -Dm0640 -o stalwart -g stalwart resources/config.sample.toml "$PKG/etc/stalwart/proxy/config.toml.new"
 install -Dm0640 -o stalwart -g stalwart "$CWD/files/config.env" "$PKG/etc/stalwart/proxy/config.env.new"
-install -Dm0640 -o stalwart -g stalwart "$CWD/files/mappings.tsv" "$PKG/etc/stalwart/proxy/mappings.tsv.new"
+install -Dm0640 -o stalwart -g stalwart "$CWD/files/mappings.tsv" "$PKG/etc/stalwart/proxy/mappings/mappings.tsv.new"
 
 # Cleanup CARGO_HOME and possible unnecessary artifacts in $PKG.
 rm -rf -- "$CARGO_HOME"
