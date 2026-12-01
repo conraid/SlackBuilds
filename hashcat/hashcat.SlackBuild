@@ -31,7 +31,7 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=hashcat
-VERSION=8.0.0
+VERSION=8.1.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -92,7 +92,8 @@ MAKE_OPTIONS="PREFIX=/usr \
               MAINTAINER_MODE=1 \
               USE_SYSTEM_OPENCL=1 \
               USE_SYSTEM_XXHASH=1 \
-              USE_SYSTEM_ZLIB=1"
+              USE_SYSTEM_ZLIB=1 \
+              MANUAL_FOLDER=/usr/man/man1/"
 
 echo "$MAKE_OPTIONS" | xargs make
 echo "$MAKE_OPTIONS" | xargs make DESTDIR="$PKG" install
