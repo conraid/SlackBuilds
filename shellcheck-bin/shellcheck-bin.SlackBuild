@@ -23,7 +23,7 @@
 # with this program (most likely, a file named COPYING).  If not, see
 # <http://www.gnu.org/licenses/>.
 #
-# Latest version of this SlackBuild at https://codeberg.org/conraid/SlackBuilds
+# Latest version of this SlackBuild at https://forge.slackware.nl/conraid/SlackBuilds
 
 set -euo pipefail
 
@@ -32,18 +32,18 @@ cd "$CWD" || exit
 
 PRGNAM=shellcheck
 PKGNAM=shellcheck-bin
-VERSION=0.11.0
-BUILD=${BUILD:-3}
+VERSION=0.12.0
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
 OUTPUT=${OUTPUT:-/tmp}
 
-if [ "${ARCH:=""}" = "" ]; then
+if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -60,9 +60,9 @@ if ! [ "$ARCH" = "x86_64" ]; then
   exit 1
 fi
 
-rm -rf "$PKG"
-mkdir -p "$TMP" "$PKG" "$OUTPUT"
-cd "$TMP"
+rm -rf -- "$PKG"
+mkdir -p -- "$TMP" "$PKG" "$OUTPUT"
+cd -- "$TMP"
 rm -rf "$PRGNAM-v$VERSION"
 tar xvf "$CWD/$PRGNAM-v$VERSION.linux.$ARCH.tar.xz"
 cd "$PRGNAM-v$VERSION"
@@ -76,16 +76,16 @@ find -L . \
 
 install -Dsm755 "$PRGNAM" "$PKG/usr/bin/$PRGNAM"
 
-mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION"
+mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -a ./*.txt "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 
-mkdir -p "$PKG/install"
+mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 if [ -e "$CWD/slack-required" ]; then
   cat "$CWD/slack-required" > "$PKG/install/slack-required"
 fi
 
-cd "$PKG"
+cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
