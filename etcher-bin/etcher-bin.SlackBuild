@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=balena-etcher
 PKGNAM=etcher-bin
-SRCVERSION=2.1.9
+SRCVERSION=2.1.12
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -75,19 +75,21 @@ find -L "$PKG" \
   -exec chmod 644 {} \;
 
 mv "$PKG/usr/lib" "$PKG/usr/lib64"
+
 rm "$PKG/usr/bin/balena-etcher"
 (
   cd "$PKG/usr/bin"
-  ln -sf ../lib64/balena-etcher/balena-etcher balena-etcher
-  ln -sf ../lib64/balena-etcher/balena-etcher etcher
+  ln -sf /usr/lib64/balena-etcher/balena-etcher balena-etcher
+  ln -sf /usr/lib64/balena-etcher/balena-etcher etcher
 )
 
 chmod 755 "$PKG/usr/lib64/balena-etcher/resources/app.asar.unpacked/.webpack/renderer/native_modules/prebuilds/linux-x64"/node.napi*.node
 
 # Fix broken absolute symlink from upstream build environment
 ( cd "$PKG/usr/lib64/balena-etcher"
-  rm -f balenaEtcher
-  ln -s balena-etcher balenaEtcher
+  rm -f balenaEtcher balena-etcher
+  ln -s etcher balenaEtcher
+  ln -s etcher balena-etcher
 )
 
 # Stripping ELF binaries and libraries
