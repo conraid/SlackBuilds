@@ -31,7 +31,7 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=neovim
-SRCVERSION=0.12.7
+SRCVERSION=0.13.0
 VERSION=${SRCVERSION:0:7}
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -176,9 +176,9 @@ if [ -e "$CWD/doinst.sh" ]; then
   cat "$CWD/doinst.sh" > "$PKG/install/doinst.sh"
 fi
 
-install -Dm644 runtime/nvim.desktop "$PKG/usr/share/applications/nvim.desktop"
-install -Dm644 runtime/nvim.png "$PKG/usr/share/pixmaps/nvim.png"
-install -Dm644 runtime/nvim.appdata.xml "$PKG/usr/share/metainfo/nvim.appdata.xml"
+install -Dm644 runtime/*nvim.desktop -t "$PKG/usr/share/applications/"
+install -Dm644 runtime/nvim.png -t "$PKG/usr/share/pixmaps/"
+install -Dm644 runtime/*nvim.appdata.xml -t "$PKG/usr/share/metainfo/"
 
 cd -- "$PKG"
 /sbin/makepkg -l y -c n "$OUTPUT/$PKGNAM-$VERSION-$ARCH-$BUILD$TAG.${PKGTYPE:-txz}"
