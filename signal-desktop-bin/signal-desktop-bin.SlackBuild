@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=signal-desktop
 PKGNAM="${PRGNAM,,}-bin"
-VERSION=8.37.0
+VERSION=8.38.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -74,9 +74,11 @@ find . \
   -exec chmod 644 {} \+
 
 # fix permissions
-chmod 755 "$PKG/opt/Signal/resources/app.asar.unpacked/node_modules/"@signalapp/sqlcipher/prebuilds/linux-x64/@signalapp+sqlcipher.node
-chmod 755 "$PKG/opt/Signal/resources/app.asar.unpacked/node_modules/"@signalapp/ringrtc/build/linux/libringrtc-x64.node
-chmod 755 "$PKG/opt/Signal/resources/app.asar.unpacked/node_modules/"@signalapp/libsignal-client/prebuilds/linux-x64/@signalapp+libsignal-client.node
+find "$PKG/opt/Signal/resources/app.asar.unpacked/node_modules" -type f -name '*.node' -exec chmod 755 {} +
+
+# Make a wrapper script to launch Signal Desktop from /usr/bin
+install -Dm755 "$CWD/files/signal-desktop.sh" "$PKG/usr/bin/signal-desktop"
+sed -i '/^Exec/s|/opt/Signal/|/usr/bin/|' "$PKG/usr/share/applications/signal-desktop.desktop"
 
 mkdir -p -- "$PKG/usr/doc/$PKGNAM-$VERSION"
 cp -R "$PKG/usr/share/doc/$PRGNAM"/* "$PKG/opt/Signal"/LICENSE* "$PKG/usr/doc/$PKGNAM-$VERSION" || true
