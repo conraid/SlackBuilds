@@ -281,7 +281,7 @@ SLACKBUILD NAME: audacity
 SLACKBUILD LOCATION: ./audacity
 SLACKBUILD FILES: README audacity.SlackBuild audacity.info doinst.sh patches/muse-qt.patch slack-desc slack-required
 SLACKBUILD VERSION: 4.0.2
-SLACKBUILD REQUIRES: libbsd wxwidgets pugixml msdfgen libfdk-aac portaudio twolame soxr soundtouch libsbsms portmidi portsmf vamp-plugin-sdk lilv lv2 jack vst3sdk suil rapidjson libsbsms soundtouch soxr twolame
+SLACKBUILD REQUIRES: libbsd wxwidgets pugixml msdfgen libfdk-aac portaudio twolame soxr soundtouch libsbsms portmidi portsmf vamp-plugin-sdk lilv lv2 jack vst3sdk suil rapidjson libsbsms soundtouch soxr twolame utfcpp
 SLACKBUILD DOWNLOAD: https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-sources-4.0.2.tar.xz
 SLACKBUILD MD5SUM: 883361a22eb7e2294a106767e84d6730
 SLACKBUILD SHORT DESCRIPTION:  audacity (sound editor GTK development version)
@@ -1305,9 +1305,9 @@ SLACKBUILD SHORT DESCRIPTION:  dsniff (network auditing and penetration testing)
 
 SLACKBUILD NAME: dwarfs
 SLACKBUILD LOCATION: ./dwarfs
-SLACKBUILD FILES: README doinst.sh dwarfs.SlackBuild dwarfs.info slack-desc
+SLACKBUILD FILES: README doinst.sh dwarfs.SlackBuild dwarfs.info slack-desc slack-required
 SLACKBUILD VERSION: 0.15.10
-SLACKBUILD REQUIRES: 
+SLACKBUILD REQUIRES: utfcpp
 SLACKBUILD DOWNLOAD: https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-0.15.10.tar.xz
 SLACKBUILD MD5SUM: bbb58dd5efc9e978845b988fffb8cf44
 SLACKBUILD SHORT DESCRIPTION:  dwarfs (Deduplicating Warp-speed Advanced Read-only File System)
@@ -1584,7 +1584,7 @@ SLACKBUILD SHORT DESCRIPTION:  filen-desktop-bin (Filen Desktop Client for Linux
 
 SLACKBUILD NAME: filezilla
 SLACKBUILD LOCATION: ./filezilla
-SLACKBUILD FILES: PKGNOTE README doinst.sh filezilla.SlackBuild filezilla.info slack-desc slack-required
+SLACKBUILD FILES: PKGNOTE README doinst.sh filezilla.SlackBuild filezilla.info patches/wxwidgets-3.4.patch slack-desc slack-required
 SLACKBUILD VERSION: 3.72.1
 SLACKBUILD REQUIRES: wxwidgets libfilezilla pugixml fzssh uplink-c
 SLACKBUILD DOWNLOAD: https://dl3.cdn.filezilla-project.org/client/FileZilla_3.72.1_src.tar.xz
@@ -3790,10 +3790,10 @@ SLACKBUILD SHORT DESCRIPTION:  medusa (Parallel Network Login Auditor)
 SLACKBUILD NAME: memcached
 SLACKBUILD LOCATION: ./memcached
 SLACKBUILD FILES: README doinst.sh files/memcached.conf files/rc.memcached memcached.SlackBuild memcached.info patches/sasl.patch slack-desc
-SLACKBUILD VERSION: 1.6.46
+SLACKBUILD VERSION: 1.6.47
 SLACKBUILD REQUIRES: 
-SLACKBUILD DOWNLOAD: http://www.memcached.org/files/memcached-1.6.46.tar.gz
-SLACKBUILD MD5SUM: 62e9ab940b6d1892b215b0daae1fbc56
+SLACKBUILD DOWNLOAD: http://www.memcached.org/files/memcached-1.6.47.tar.gz
+SLACKBUILD MD5SUM: c1dc998dd9f49c6adfefad4894079e8b
 SLACKBUILD SHORT DESCRIPTION:  memcached (object caching system)
 
 SLACKBUILD NAME: metadatacleaner
@@ -4672,10 +4672,10 @@ SLACKBUILD SHORT DESCRIPTION:  node-semver (The semantic versioner for npm)
 SLACKBUILD NAME: node-sitespeedio
 SLACKBUILD LOCATION: ./node-sitespeedio
 SLACKBUILD FILES: PKGNOTE README node-sitespeedio.SlackBuild node-sitespeedio.info slack-desc slack-required
-SLACKBUILD VERSION: 44.1.0
+SLACKBUILD VERSION: 44.2.0
 SLACKBUILD REQUIRES: musl
-SLACKBUILD DOWNLOAD: https://registry.npmjs.org/sitespeed.io/-/sitespeed.io-44.1.0.tgz
-SLACKBUILD MD5SUM: 345dd1dd8efb5b19b8cd3e371a5e29bd
+SLACKBUILD DOWNLOAD: https://registry.npmjs.org/sitespeed.io/-/sitespeed.io-44.2.0.tgz
+SLACKBUILD MD5SUM: 2aff84b3182ae370ecb0db226b0441fa
 SLACKBUILD SHORT DESCRIPTION:  node-sitespeedio (complete web performance tool)
 
 SLACKBUILD NAME: node-stylelint-config-recommended
@@ -4852,10 +4852,10 @@ SLACKBUILD SHORT DESCRIPTION:  Omping (Open Multicast Ping)
 SLACKBUILD NAME: onefetch
 SLACKBUILD LOCATION: ./onefetch
 SLACKBUILD FILES: README onefetch.SlackBuild onefetch.info slack-desc slack-required
-SLACKBUILD VERSION: 3.3.0
+SLACKBUILD VERSION: 3.4.0
 SLACKBUILD REQUIRES: cargo-auditable
-SLACKBUILD DOWNLOAD: https://github.com/o2sh/onefetch/archive/3.3.0/onefetch-3.3.0.tar.gz
-SLACKBUILD MD5SUM: 062ec0a657e7d4a5b7c762129604bf54
+SLACKBUILD DOWNLOAD: https://github.com/o2sh/onefetch/archive/3.4.0/onefetch-3.4.0.tar.gz
+SLACKBUILD MD5SUM: 67a59273c8ade3f6080dc8983ed46b9a
 SLACKBUILD SHORT DESCRIPTION:  onefetch (Git repository summary on your terminal)
 
 SLACKBUILD NAME: opencolorio
@@ -7480,10 +7480,10 @@ SLACKBUILD SHORT DESCRIPTION:  python-expandvars (Expand system variables Unix s
 SLACKBUILD NAME: python-eyed3
 SLACKBUILD LOCATION: ./python-eyed3
 SLACKBUILD FILES: README python-eyed3.SlackBuild python-eyed3.info slack-desc slack-required
-SLACKBUILD VERSION: 0.9.10
+SLACKBUILD VERSION: 0.9.11
 SLACKBUILD REQUIRES: python-magic
-SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/e/eyed3/eyed3-0.9.10.tar.gz
-SLACKBUILD MD5SUM: 4285243d101a55eb9abecdd549190751
+SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/e/eyed3/eyed3-0.9.11.tar.gz
+SLACKBUILD MD5SUM: 8406da282bdd30fe676a382cc7996342
 SLACKBUILD SHORT DESCRIPTION:  eyed3 (Python module and commandline program for processing ID3 tags)
 
 SLACKBUILD NAME: python-fail2ban
@@ -7525,10 +7525,10 @@ SLACKBUILD SHORT DESCRIPTION:  python-feedparser (Parse Atom and RSS feeds in Py
 SLACKBUILD NAME: python-filelock
 SLACKBUILD LOCATION: ./python-filelock
 SLACKBUILD FILES: README python-filelock.SlackBuild python-filelock.info slack-desc slack-required
-SLACKBUILD VERSION: 4.5.2
+SLACKBUILD VERSION: 4.5.3
 SLACKBUILD REQUIRES: python-sbom
-SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/f/filelock/filelock-4.5.2.tar.gz
-SLACKBUILD MD5SUM: 1a52f6fcf7c25d02c8b5e5b0fd3d874b
+SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/f/filelock/filelock-4.5.3.tar.gz
+SLACKBUILD MD5SUM: ae7e8b0010157c3a1020972e0561642c
 SLACKBUILD SHORT DESCRIPTION:  python-filelock (A platform-independent file lock for Python)
 
 SLACKBUILD NAME: python-flask
@@ -8767,10 +8767,10 @@ SLACKBUILD SHORT DESCRIPTION:  python-pikepdf (Read and write PDFs with Python, 
 SLACKBUILD NAME: python-pipx
 SLACKBUILD LOCATION: ./python-pipx
 SLACKBUILD FILES: README python-pipx.SlackBuild python-pipx.info slack-desc slack-required
-SLACKBUILD VERSION: 1.21.2
+SLACKBUILD VERSION: 1.21.3
 SLACKBUILD REQUIRES: python-argcomplete python-platformdirs python-userpath python-sbom python-filelock
-SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/p/pipx/pipx-1.21.2.tar.gz
-SLACKBUILD MD5SUM: 1de5f40e4b6421ef1f344158b4446d30
+SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/p/pipx/pipx-1.21.3.tar.gz
+SLACKBUILD MD5SUM: 1e6a5d50dc8d066528afb6ee4d43ff47
 SLACKBUILD SHORT DESCRIPTION:  python-pipx (execute python binaries in isolated environments)
 
 SLACKBUILD NAME: python-pkcs11
@@ -10720,10 +10720,10 @@ SLACKBUILD SHORT DESCRIPTION:  python-xmltodict (Python module that makes workin
 SLACKBUILD NAME: python-xsdata
 SLACKBUILD LOCATION: ./python-xsdata
 SLACKBUILD FILES: README python-xsdata.SlackBuild python-xsdata.info slack-desc slack-required
-SLACKBUILD VERSION: 26.11.1
+SLACKBUILD VERSION: 26.12
 SLACKBUILD REQUIRES: python-toposort python-click-default-group python-typing-extensions
-SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/x/xsdata/xsdata-26.11.1.tar.gz
-SLACKBUILD MD5SUM: 5fdd2e4672f7e84762be94d522d41826
+SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/x/xsdata/xsdata-26.12.tar.gz
+SLACKBUILD MD5SUM: 4fcee028d1b053d462ad1bf4448f28ed
 SLACKBUILD SHORT DESCRIPTION:  python-xsdata (Naive XML bindings for python)
 
 SLACKBUILD NAME: python-yara-python
@@ -10783,10 +10783,10 @@ SLACKBUILD SHORT DESCRIPTION:  python-yq (jq wrapper for YAML/XML/TOML documents
 SLACKBUILD NAME: python-yt-dlp
 SLACKBUILD LOCATION: ./python-yt-dlp
 SLACKBUILD FILES: README python-yt-dlp.SlackBuild python-yt-dlp.info slack-desc slack-required
-SLACKBUILD VERSION: 2026.12.6
+SLACKBUILD VERSION: 2026.12.12
 SLACKBUILD REQUIRES: python-mutagen python-pycryptodomex python-websockets atomicparsley python-pyxattr rtmpdump
-SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/y/yt-dlp/yt_dlp-2026.12.6.tar.gz
-SLACKBUILD MD5SUM: 4e3b753cecba6248958a8ad81c33081e
+SLACKBUILD DOWNLOAD: https://pypi.python.org/packages/source/y/yt-dlp/yt_dlp-2026.12.12.tar.gz
+SLACKBUILD MD5SUM: e37f437d48efcf363f18b4a430810a7e
 SLACKBUILD SHORT DESCRIPTION:  yt-dlp (youtube downloader)
 
 SLACKBUILD NAME: python-ytmusicapi
@@ -11287,10 +11287,10 @@ SLACKBUILD SHORT DESCRIPTION:  rustup (The Rust toolchain installer)
 SLACKBUILD NAME: s3fs-fuse
 SLACKBUILD LOCATION: ./s3fs-fuse
 SLACKBUILD FILES: README s3fs-fuse.SlackBuild s3fs-fuse.info slack-desc slack-required
-SLACKBUILD VERSION: 1.97
+SLACKBUILD VERSION: 1.98
 SLACKBUILD REQUIRES: python-aws-cli2
-SLACKBUILD DOWNLOAD: https://github.com/s3fs-fuse/s3fs-fuse/archive/v1.97/s3fs-fuse-1.97.tar.gz
-SLACKBUILD MD5SUM: 6f8bd7c602eee555cd9a07b9eb07e096
+SLACKBUILD DOWNLOAD: https://github.com/s3fs-fuse/s3fs-fuse/archive/v1.98/s3fs-fuse-1.98.tar.gz
+SLACKBUILD MD5SUM: 453344eabfd1ff581e13bed46e4ff522
 SLACKBUILD SHORT DESCRIPTION:  s3fs-fuse (FUSE-based file system backed by Amazon S3)
 
 SLACKBUILD NAME: safecopy
@@ -11584,7 +11584,7 @@ SLACKBUILD SHORT DESCRIPTION:  slack (A messaging app for teams.)
 SLACKBUILD NAME: slacker-flatpak
 SLACKBUILD LOCATION: ./slacker-flatpak
 SLACKBUILD FILES: README doinst.sh slack-desc slack-required slacker-flatpak.SlackBuild slacker-flatpak.info
-SLACKBUILD VERSION: 0.14.6
+SLACKBUILD VERSION: 2.0.0
 SLACKBUILD REQUIRES: cargo-auditable flatpak
 SLACKBUILD DOWNLOAD: https://github.com/rizitis/slacker/releases/download/0.14.6/slacker-flatpak-2.0.0-source.tar.gz
 SLACKBUILD MD5SUM: be2ad1b3bcda43e1f8c854f73ef0783f
@@ -12508,6 +12508,15 @@ SLACKBUILD DOWNLOAD: https://github.com/sctplab/usrsctp/archive/0.9.5.0/usrsctp-
 SLACKBUILD MD5SUM: 9da8688d84668b86c6cdbb759b500985
 SLACKBUILD SHORT DESCRIPTION:  usrsctp (A portable SCTP userland stack)
 
+SLACKBUILD NAME: utfcpp
+SLACKBUILD LOCATION: ./utfcpp
+SLACKBUILD FILES: README slack-desc utfcpp.SlackBuild utfcpp.info
+SLACKBUILD VERSION: 5.0.1
+SLACKBUILD REQUIRES: 
+SLACKBUILD DOWNLOAD: https://github.com/nemtrif/utfcpp/archive/v5.0.1/utfcpp-5.0.1.tar.gz
+SLACKBUILD MD5SUM: 9649cb51234ea1aa6a84754823b8183d
+SLACKBUILD SHORT DESCRIPTION:  utfcpp (UTF-8 with C++ in a Portable Way)
+
 SLACKBUILD NAME: uthash
 SLACKBUILD LOCATION: ./uthash
 SLACKBUILD FILES: README slack-desc uthash.SlackBuild uthash.info
@@ -12790,10 +12799,10 @@ SLACKBUILD SHORT DESCRIPTION:  websocketpp (C++ websocket client/server library)
 SLACKBUILD NAME: weechat
 SLACKBUILD LOCATION: ./weechat
 SLACKBUILD FILES: README doinst.sh patches/libgpg-error.patch slack-desc slack-required weechat.SlackBuild weechat.info
-SLACKBUILD VERSION: 4.10.5
+SLACKBUILD VERSION: 4.10.6
 SLACKBUILD REQUIRES: cjson
-SLACKBUILD DOWNLOAD: https://weechat.org/files/src/weechat-4.10.5.tar.xz
-SLACKBUILD MD5SUM: 2c575c52d80f5034cd27feb527298d7a
+SLACKBUILD DOWNLOAD: https://weechat.org/files/src/weechat-4.10.6.tar.xz
+SLACKBUILD MD5SUM: 4ba3f77e3c8e999c946c6c607b7391a3
 SLACKBUILD SHORT DESCRIPTION:  WeeChat (fast, light & extensible chat client)
 
 SLACKBUILD NAME: whatweb
@@ -12943,10 +12952,10 @@ SLACKBUILD SHORT DESCRIPTION:  wslay (The WebSocket library in C)
 SLACKBUILD NAME: wxwidgets
 SLACKBUILD LOCATION: ./wxwidgets
 SLACKBUILD FILES: README slack-desc slack-required wxwidgets.SlackBuild wxwidgets.info
-SLACKBUILD VERSION: 3.2.12
+SLACKBUILD VERSION: 3.4.0
 SLACKBUILD REQUIRES: webkit2gtk4.1 libmspack
-SLACKBUILD DOWNLOAD: https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.12/wxWidgets-3.2.12.tar.bz2
-SLACKBUILD MD5SUM: 8793e919840e4ac1a37f11d088430807
+SLACKBUILD DOWNLOAD: https://github.com/wxWidgets/wxWidgets/releases/download/v3.4.0/wxWidgets-3.4.0.tar.bz2
+SLACKBUILD MD5SUM: 998019459c385c25be13dc9e7d26c0ea
 SLACKBUILD SHORT DESCRIPTION:  wxwidgets (cross-platform GUI toolkit)
 
 SLACKBUILD NAME: x11vnc
