@@ -1,0 +1,96 @@
+diff -ru filezilla-3.72.1.orig/src/interface/aui_notebook_ex.cpp filezilla-3.72.1/src/interface/aui_notebook_ex.cpp
+--- filezilla-3.72.1.orig/src/interface/aui_notebook_ex.cpp	2026-12-12 18:51:10.640670054 +0100
++++ filezilla-3.72.1/src/interface/aui_notebook_ex.cpp	2026-12-12 19:26:17.339032472 +0100
+@@ -73,7 +73,7 @@
+ #endif
+ 
+ #ifdef __WXGTK__
+-typedef wxAuiDefaultTabArt TabArtBase;
++typedef wxAuiNativeTabArt TabArtBase;
+ #else
+ typedef wxAuiGenericTabArt TabArtBase;
+ #endif
+@@ -99,7 +99,7 @@
+ 		return art;
+ 	}
+ 
+-	virtual wxSize GetTabSize(wxDC& dc, wxWindow* wnd, const wxString& caption, const wxBitmapBundle& bitmap, bool active, int close_button_state, int* x_extent) override
++	virtual wxSize GetTabSize(wxReadOnlyDC& dc, wxWindow* wnd, const wxString& caption, const wxBitmapBundle& bitmap, bool active, int close_button_state, int* x_extent) override
+ 	{
+ 		wxSize size = TabArtBase::GetTabSize(dc, wnd, caption, bitmap, active, close_button_state, x_extent);
+ 
+@@ -219,7 +219,12 @@
+ 
+ void wxAuiNotebookEx::OnTabDragMotion(wxAuiNotebookEvent& evt)
+ {
+-	wxAuiNotebook::OnTabDragMotion(evt);
++	// wxWidgets 3.3.2 changed wxAuiNotebook::OnTabDragMotion to an internal
++	// handler (wxAuiTabCtrl*, int) that runs the default drag behaviour before
++	// this event is posted, so we no longer call the base here; we just keep
++	// tracking the active page. (In 3.3.1 the base was the event handler and we
++	// had to chain to it.)
++	evt.Skip();
+ 
+ 	int active = m_tabs.GetActivePage();
+ 	if (active != wxNOT_FOUND) {
+diff -ru filezilla-3.72.1.orig/src/interface/LocalTreeView.cpp filezilla-3.72.1/src/interface/LocalTreeView.cpp
+--- filezilla-3.72.1.orig/src/interface/LocalTreeView.cpp	2026-12-12 18:51:10.641670075 +0100
++++ filezilla-3.72.1/src/interface/LocalTreeView.cpp	2026-12-12 19:01:33.034460319 +0100
+@@ -1510,7 +1510,7 @@
+ 				type = fz::local_filesys::get_file_info(fz::to_native(path + pData->m_known_subdir), was_link, 0, &date, &attributes);
+ 			}
+ 			else {
+-				type = fz::local_filesys::get_file_info(fz::to_native(path + fz::local_filesys::path_separator + pData->m_known_subdir), was_link, 0, &date, &attributes);
++				type = fz::local_filesys::get_file_info(fz::to_native(path + static_cast<wchar_t>(fz::local_filesys::path_separator) + pData->m_known_subdir), was_link, 0, &date, &attributes);
+ 			}
+ 			if (type == fz::local_filesys::dir) {
+ 				CFilterManager filter;
+diff -ru filezilla-3.72.1.orig/src/interface/settings/optionspage_filetype.cpp filezilla-3.72.1/src/interface/settings/optionspage_filetype.cpp
+--- filezilla-3.72.1.orig/src/interface/settings/optionspage_filetype.cpp	2026-12-12 18:51:10.635669949 +0100
++++ filezilla-3.72.1/src/interface/settings/optionspage_filetype.cpp	2026-12-12 18:52:49.578889231 +0100
+@@ -126,7 +126,7 @@
+ 			ext.clear();
+ 		}
+ 		else {
+-			ext += extensions.substr(0, pos - 1) + '|';
++			ext += extensions.substr(0, pos - 1) + L'|';
+ 		}
+ 		extensions = extensions.substr(pos + 1);
+ 		pos = extensions.find('|');
+diff -ru filezilla-3.72.1.orig/src/interface/sitemanager_controls.cpp filezilla-3.72.1/src/interface/sitemanager_controls.cpp
+--- filezilla-3.72.1.orig/src/interface/sitemanager_controls.cpp	2026-12-12 18:51:10.642670096 +0100
++++ filezilla-3.72.1/src/interface/sitemanager_controls.cpp	2026-12-12 19:27:58.985609963 +0100
+@@ -1712,10 +1712,10 @@
+ 		if (sse_algorithm.empty()) {
+ 			xrc_call(parent_, "ID_S3_NOENCRYPTION", &wxRadioButton::SetValue, true);
+ 		}
+-		else if (sse_algorithm == "AES256") {
++		else if (sse_algorithm == L"AES256") {
+ 			xrc_call(parent_, "ID_S3_AES256", &wxRadioButton::SetValue, true);
+ 		}
+-		else if (sse_algorithm == "aws:kms") {
++		else if (sse_algorithm == L"aws:kms") {
+ 			xrc_call(parent_, "ID_S3_AWSKMS", &wxRadioButton::SetValue, true);
+ 			auto sse_kms_key = site.server.GetExtraParameter("ssekmskey");
+ 			if (!sse_kms_key.empty()) {
+@@ -1726,7 +1726,7 @@
+ 				xrc_call(parent_, "ID_S3_KMSKEY", &wxChoice::SetSelection, static_cast<int>(s3_sse::KmsKey::DEFAULT));
+ 			}
+ 		}
+-		else if (sse_algorithm == "customer") {
++		else if (sse_algorithm == L"customer") {
+ 			xrc_call(parent_, "ID_S3_CUSTOMER_ENCRYPTION", &wxRadioButton::SetValue, true);
+ 			auto customer_key = server.GetExtraParameter("ssecustomerkey");
+ 			xrc_call(parent_, "ID_S3_CUSTOMER_KEY", &wxTextCtrl::ChangeValue, customer_key);
+diff -ru filezilla-3.72.1.orig/src/interface/state.cpp filezilla-3.72.1/src/interface/state.cpp
+--- filezilla-3.72.1.orig/src/interface/state.cpp	2026-12-12 18:51:10.642670096 +0100
++++ filezilla-3.72.1/src/interface/state.cpp	2026-12-12 19:00:16.812276994 +0100
+@@ -1020,7 +1020,7 @@
+ 				dirsToVisit.push_back(subDir);
+ 			}
+ 			else {
+-				wxCopyFile(source.GetPath() + dirname + file, target.GetPath() + dirname + file);
++				wxCopyFile(source.GetPath() + dirname + fz::to_wstring(file), target.GetPath() + dirname + fz::to_wstring(file));
+ 			}
+ 		}
+ 	}
