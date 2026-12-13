@@ -30,7 +30,7 @@ cd "$CWD" || exit
 
 PRGNAM=wxWidgets
 PKGNAM=${PRGNAM,,}
-VERSION=3.2.12
+VERSION=3.4.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -110,7 +110,6 @@ cmake -B build-qt5 \
   -DwxUSE_OPENGL="ON" \
   -DwxUSE_GTKPRINT="ON" \
   -DwxUSE_HOTKEY="ON" \
-  -DwxUSE_UNICODE="ON" \
   -DwxUSE_WEBREQUEST="ON" \
   -Wno-author
 
@@ -142,7 +141,6 @@ cmake -B build-gtk3 \
   -DwxUSE_OPENGL="ON" \
   -DwxUSE_GTKPRINT="ON" \
   -DwxUSE_HOTKEY="ON" \
-  -DwxUSE_UNICODE="ON" \
   -DwxUSE_WEBVIEW_WEBKIT="ON" \
   -DwxUSE_WEBVIEW="ON" \
   -DwxUSE_WEBREQUEST="ON" \
@@ -155,12 +153,14 @@ DESTDIR="$PKG" cmake --install build-gtk3
 rm -f "$PKG/usr/bin/wx-config"
 
 # Fix wx-config symlinks natively
-(
-  cd "$PKG/usr/bin"
-  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/qt-unicode-3.2" wx-config-qt5
-  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/gtk3-unicode-3.2" wx-config-gtk3
-  ln -sf ../lib"$LIBDIRSUFFIX/wx/config/gtk3-unicode-3.2" wx-config
-)
+WX_CONFIG_DIR="/usr/lib$LIBDIRSUFFIX/wx/config"
+
+WX_QT=$(find "$PKG$WX_CONFIG_DIR" -maxdepth 1 -type f -name 'qt-unicode-*' -printf '%f\n' | sort -V | tail -n 1)
+WX_GTK3=$(find "$PKG$WX_CONFIG_DIR" -maxdepth 1 -type f -name 'gtk3-unicode-*' -printf '%f\n' | sort -V | tail -n 1)
+
+ln -snf "$WX_CONFIG_DIR/$WX_QT" "$PKG/usr/bin/wx-config-qt5"
+ln -snf "$WX_CONFIG_DIR/$WX_GTK3" "$PKG/usr/bin/wx-config-gtk3"
+ln -snf "$WX_CONFIG_DIR/$WX_GTK3" "$PKG/usr/bin/wx-config"
 
 # Don't ship .la files:
 rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
