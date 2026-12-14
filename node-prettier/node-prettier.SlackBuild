@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=prettier
 PKGNAM=node-${PRGNAM,,}
-SRCVERSION=3.10.2
+SRCVERSION=3.10.3
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -126,8 +126,8 @@ fi
 
 # Find all ELF binaries and remove insecure references to /tmp
 find "$PKG" -type f | while read -r file; do
-  if file "$file" | grep -E -q ELF."*(executable|shared object)"; then
-    if patchelf --print-rpath "$file" 2>/dev/null | grep -q "/tmp"; then
+  if grep -E -q 'ELF.*(executable|shared object)' < <(file "$file"); then
+    if grep -q "/tmp" < <(patchelf --print-rpath "$file" 2>/dev/null); then
       patchelf --remove-rpath "$file"
     fi
   fi
