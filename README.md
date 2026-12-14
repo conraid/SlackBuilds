@@ -49,14 +49,14 @@ This command builds a package which will be created in the same directory.
 
 **MIRRORS:**
 
-- [Codeberg](https://codeberg.org/conraid/SlackBuilds)
-- [GitHub](https://github.com/conraid/SlackBuilds)
+- [https://codeberg.org/conraid/SlackBuilds](https://codeberg.org/conraid/SlackBuilds)
+- [https://github.com/conraid/SlackBuilds](https://github.com/conraid/SlackBuilds)
 
 **Issue tracking:**
 
 Issues can be opened on either the main repository or the Codeberg mirror:
 
-- [Forge](https://forge.slackware.nl/conraid/SlackBuilds/issues)
+- [Slackware Forge](https://forge.slackware.nl/conraid/SlackBuilds/issues)
 - [Codeberg](https://codeberg.org/conraid/SlackBuilds/issues)
 
 ## Note
