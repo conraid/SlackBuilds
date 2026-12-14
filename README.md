@@ -42,7 +42,7 @@ To build:
 
 This command builds a package which will be created in the same directory.
 
-## Mirror
+## Mirrors
 
 **MAIN Git repository:**
 [https://forge.slackware.nl/conraid/SlackBuilds](https://forge.slackware.nl/conraid/SlackBuilds)
