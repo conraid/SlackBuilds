@@ -44,15 +44,20 @@ This command builds a package which will be created in the same directory.
 
 ## Mirror
 
-**MAIN Git repository:** https://forge.slackware.nl/conraid/SlackBuilds
+**MAIN Git repository:**
+[https://forge.slackware.nl/conraid/SlackBuilds](https://forge.slackware.nl/conraid/SlackBuilds)
 
 **MIRRORS:**
-- https://codeberg.org/conraid/SlackBuilds
-- https://github.com/conraid/SlackBuilds
 
-**Issue tracking:** Issues can be opened on either the main repository or the Codeberg mirror:
-- https://forge.slackware.nl/conraid/SlackBuilds/issues
-- https://codeberg.org/conraid/SlackBuilds/issues
+- [Codeberg](https://codeberg.org/conraid/SlackBuilds)
+- [GitHub](https://github.com/conraid/SlackBuilds)
+
+**Issue tracking:**
+
+Issues can be opened on either the main repository or the Codeberg mirror:
+
+- [Forge](https://forge.slackware.nl/conraid/SlackBuilds/issues)
+- [Codeberg](https://codeberg.org/conraid/SlackBuilds/issues)
 
 ## Note
 
