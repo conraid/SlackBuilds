@@ -25,7 +25,7 @@ wget, with some servers, doesn't set the correct filename
 
 If exists FILENAME variable means that it contains the filename.
 
-if exists DOWNLOAD__* extra variables, do also
+if exists DOWNLOAD_* extra variables, do also
 
 ```bash
  curl -JOL $DOWNLOAD
@@ -42,7 +42,16 @@ To build:
 
 This command builds a package which will be created in the same directory.
 
-MAIN git repository: https://codeberg.org/conraid/SlackBuilds
+## Mirror
+
+**MAIN Git repository:** https://forge.slackware.nl/conraid/SlackBuilds
+**MIRRORS:**
+- https://codeberg.org/conraid/SlackBuilds
+- https://github.com/conraid/SlackBuilds
+
+**Issue tracking:** Issues can be opened on either the main repository or the Codeberg mirror:
+- https://forge.slackware.nl/conraid/SlackBuilds/issues
+- https://codeberg.org/conraid/SlackBuilds/issues
 
 ## Note
 
