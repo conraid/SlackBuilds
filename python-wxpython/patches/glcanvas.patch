@@ -1,0 +1,11 @@
+diff -Naupr a/etg/_glcanvas.py b/etg/_glcanvas.py
+--- a/etg/_glcanvas.py	2026-12-15 01:03:52.000000000 +0100
++++ b/etg/_glcanvas.py	2026-12-15 16:08:55.961208123 +0100
+@@ -85,6 +85,7 @@ def run():
+     c.find('GetGLAttrs').ignore()
+ 
+     c = module.find('wxGLCanvas')
++    c.find('DefaultSwapInterval').noSetter = True
+     tools.fixWindowClass(c)
+ 
+     # We already have a MappedType for wxArrayInt, so just tweak the
