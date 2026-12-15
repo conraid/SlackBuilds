@@ -1,0 +1,73 @@
+From b3b95c3218f53399453bd497b59c2dd8abc7fa76 Mon Sep 17 00:00:00 2001
+From: Scott Talbert <swt@techie.net>
+Date: Tue, 15 Dec 2026 13:07:16 -0500
+Subject: [PATCH] Wrap static member variables as class attributes
+
+The SIP generator dropped the static of static member variables, so
+wx.glcanvas.GLCanvas.DefaultSwapInterval and
+wx.dataview.TreeListCtrl.NO_IMAGE were instance attributes that could
+only be read from an instance, and accessing them through the class
+raised AttributeError.
+---
+ etgtools/sip_generator.py             | 4 +++-
+ unittests/test_etgtools_extractors.py | 2 +-
+ unittests/test_glcanvas.py            | 4 ++++
+ unittests/test_treelist.py            | 2 ++
+ 4 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/etgtools/sip_generator.py b/etgtools/sip_generator.py
+index e2f07e228..27f6dc74a 100644
+--- a/etgtools/sip_generator.py
++++ b/etgtools/sip_generator.py
+@@ -597,7 +597,9 @@ def generateMemberVar(self, memberVar, stream, indent):
+         memberVarType = memberVar.type
+         if memberVarType.startswith('constexpr '):
+             memberVarType = 'const' + memberVarType[9:]
+-            
++        if memberVar.isStatic:
++            memberVarType = 'static ' + memberVarType
++
+         stream.write('%s%s %s' % (indent, memberVarType, memberVar.name))
+         stream.write(self.annotate(memberVar))
+         if memberVar.getCode or memberVar.setCode:
+diff --git a/unittests/test_etgtools_extractors.py b/unittests/test_etgtools_extractors.py
+index 874a95227..39c02b69a 100644
+--- a/unittests/test_etgtools_extractors.py
++++ b/unittests/test_etgtools_extractors.py
+@@ -35,7 +35,7 @@ def test_constexprMemberVar(self):
+                 self.assertEqual(var.type, 'constexpr int')
+                 stream = io.StringIO()
+                 self.sip_generator.SipWrapperGenerator().generateMemberVar(var, stream, '')
+-                self.assertEqual(stream.getvalue().strip(), 'const int Value;')
++                self.assertEqual(stream.getvalue().strip(), 'static const int Value;')
+ 
+     def test_constexprGlobalVar(self):
+         for type in ['constexpr long', 'long']:
+diff --git a/unittests/test_glcanvas.py b/unittests/test_glcanvas.py
+index f44a20c6b..9b38b1cc7 100644
+--- a/unittests/test_glcanvas.py
++++ b/unittests/test_glcanvas.py
+@@ -47,6 +47,10 @@ def test_glcanvas4(self):
+         wx.glcanvas.GLCanvas.IsDisplaySupported(attribs)
+ 
+ 
++    def test_glcanvasDefaultSwapInterval(self):
++        self.assertEqual(wx.glcanvas.GLCanvas.DefaultSwapInterval, 2**31 - 1)
++
++
+     @unittest.skipIf('wxGTK' not in wx.PlatformInfo, 'GLX/EGL are only used with wxGTK')
+     def test_glcanvasBackendVersions(self):
+         cvs = wx.glcanvas.GLCanvas(self.frame)
+diff --git a/unittests/test_treelist.py b/unittests/test_treelist.py
+index d572018ec..da5563aa9 100644
+--- a/unittests/test_treelist.py
++++ b/unittests/test_treelist.py
+@@ -31,6 +31,8 @@ def test_treelist1(self):
+         wx.dataview.wxEVT_COMMAND_TREELIST_ITEM_CONTEXT_MENU
+         wx.dataview.wxEVT_COMMAND_TREELIST_COLUMN_SORTED
+ 
++        self.assertEqual(wx.dataview.TreeListCtrl.NO_IMAGE, -1)
++
+ 
+     def _populateTree(self, tlc):
+         assert isinstance(tlc, wx.dataview.TreeListCtrl)
