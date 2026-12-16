@@ -33,7 +33,7 @@ cd "$CWD" || exit
 PKGNAM=neomutt
 SRCVERSION=20260616
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-5}
+BUILD=${BUILD:-6}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -125,6 +125,7 @@ CFLAGS="$SLKCFLAGS" \
   --ssl \
   --zlib \
   --zstd \
+  --notmuch \
   --host="$ARCH-slackware-linux" \
   --build="$ARCH-slackware-linux"
 
