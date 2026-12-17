@@ -1,0 +1,40 @@
+Slackware Current Repository by Conraid
+
+======================================================================
+
+slacker (slackware package manager - GUI)
+
+A Slackware package manager in Rust with full slackpkg action parity
+plus slackpkg+ multi-repo priority resolution.
+
+https://forge.slackware.nl/rizitis/slacker/wiki
+
+HOME: https://forge.slackware.nl/rizitis/slacker/wiki
+
+======================================================================
+NOTE: 
+
+After installing the package, you edit two files and run a few commands:
+
+# 1) find the fastest fresh mirror, then activate exactly one in /etc/slacker/mirrors
+slacker find-mirror
+$EDITOR /etc/slacker/mirrors
+
+# 2) set your repo priorities
+$EDITOR /etc/slacker/repos
+
+# 3) check the setup - works even before update, and lists what to do next
+slacker status
+
+# 4) import keys once, then refresh
+slacker update gpg
+slacker update
+slacker install-new
+slacker upgrade-all
+
+Documentation:
+https://forge.slackware.nl/rizitis/slacker/wiki
+
+======================
+REQUIRES: cargo-auditable slacker-cli 
+
