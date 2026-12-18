@@ -31,7 +31,7 @@ cd "$CWD" || exit
 
 PRGNAM=kew
 PKGNAM=${PRGNAM,,}
-SRCVERSION=4.4.3
+SRCVERSION=4.4.5
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -104,6 +104,9 @@ sed -i "s/^CFLAGS = /CFLAGS = $SLKCFLAGS /" Makefile
 make
 make PREFIX=/usr DESTDIR="$PKG" MAN_DIR="/usr/man" install
 
+# Install wrapper
+install -Dm755 "$CWD/files/kew-launcher.sh" "$PKG/usr/bin/kew-launcher"
+
 # Don't ship .la files:
 rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
 
@@ -153,6 +156,9 @@ fi
 magick "${PKG}/usr/share/icons/hicolor/512x512/apps/kew.png" \
   -resize 512x512 \
   "${PKG}/usr/share/icons/hicolor/512x512/apps/kew.png"
+
+# Replace .desktop file icon path with the correct one
+install -Dm644 "$CWD/files/kew.desktop" "$PKG/usr/share/applications/kew.desktop"
 
 # Add a doinst.sh
 if [ -e "$CWD/doinst.sh" ]; then
