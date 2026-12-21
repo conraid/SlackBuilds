@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=vstudio
 PKGNAM=valentina-studio-bin
-VERSION=18.4.2
+VERSION=18.7
 MAJVER=$(echo "$VERSION" | cut -d. -f1)
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -86,7 +86,7 @@ find . \
 mkdir -p "$PKG/usr/share/$PRGNAM" "$PKG/usr/bin"
 mv "$PKG/opt/VStudio"/* "$PKG/usr/share/$PRGNAM"
 ln -s /usr/share/"$PRGNAM/$PRGNAM" "$PKG/usr/bin/$PRGNAM"
-rm -rf "$PKG/opt"
+rm -rf "${PKG:?}/opt"
 
 sed -i -e "s|/opt/VStudio|/usr/share/$PRGNAM|" \
   "$PKG/usr/share/$PRGNAM/qt.conf" \
