@@ -32,7 +32,7 @@ cd "$CWD" || exit
 
 PRGNAM=wasmtime
 PKGNAM=${PRGNAM,,}
-SRCVERSION=51.0.2
+SRCVERSION=52.0.0
 VERSION="${SRCVERSION//-/_}"
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
@@ -98,6 +98,10 @@ if compgen -G "$CWD/patches/*.patch" >/dev/null; then
     done
   fi
 fi
+
+# Fix Cargo.toml dependencies that use the "dep:" prefix, which is not supported by cargo-auditable.
+find . -type f -name 'Cargo.toml' \
+  -exec sed -i 's|dep:pulley-interpreter|pulley-interpreter|g' {} +
 
 mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
