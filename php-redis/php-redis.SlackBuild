@@ -32,8 +32,8 @@ cd "$CWD" || exit
 
 PRGNAM=redis
 PKGNAM=php-redis
-VERSION=6.3.0
-BUILD=${BUILD:-15}
+VERSION=6.4.0
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -43,7 +43,7 @@ if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
     i?86) ARCH=i686 ;;
     arm*) ARCH=arm ;;
-       *) ARCH=$( uname -m ) ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -86,7 +86,7 @@ find -L . \
 phpize --clean
 phpize
 CFLAGS="$SLKCFLAGS" \
-./configure \
+  ./configure \
   --with-libdir=lib"$LIBDIRSUFFIX" \
   --libdir=/usr/lib"$LIBDIRSUFFIX" \
   --sysconfdir=/etc \
