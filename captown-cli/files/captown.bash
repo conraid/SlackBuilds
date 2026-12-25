@@ -22,7 +22,7 @@ _captown() {
 
   # Arguments that expect a value
   case "$prev" in
-    -c | --capsule | -n | -e | --code)
+    -c | -n | -e | --code)
       return
       ;;
   esac

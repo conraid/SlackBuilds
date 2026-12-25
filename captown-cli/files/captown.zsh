@@ -47,53 +47,61 @@ _captown() {
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
                         '(-y --yes)'{-y,--yes}'[Skip confirmation prompt]' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 rename)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
                         '-n[Specify new name]:name:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 email)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 verify)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
                         '--code[Verification code]:code:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 rotate)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 recover)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
                         '-e[Verified email address]:email:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 publish)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 logs)
                     _arguments \
                         '-c[Specify capsule name]:capsule:' \
                         '-n[Number of logs]:number:' \
-                        '(-h --help)'{-h,--help}'[Print help]'
+                        '(-h --help)'{-h,--help}'[Print help]' \
+                        '(-V --version)'{-V,--version}'[Print version]'
                     ;;
 
                 help)
