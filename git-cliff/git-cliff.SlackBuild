@@ -34,7 +34,7 @@ PRGNAM=git-cliff
 PKGNAM=${PRGNAM,,}
 SRCVERSION=2.14.2
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-2}
+BUILD=${BUILD:-3}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -103,7 +103,7 @@ mkdir -p ".cargo"
 export CARGO_HOME=".cargo"
 export CFLAGS="$SLKCFLAGS -ffat-lto-objects"
 export CXXFLAGS="$SLKCFLAGS"
-export LIBGIT2_NO_VENDOR=1
+export LIBGIT2_NO_VENDOR=0
 
 cargo auditable build \
   --release \
