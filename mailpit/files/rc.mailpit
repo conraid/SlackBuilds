@@ -1,0 +1,82 @@
+#!/bin/bash
+#
+# /etc/rc.d/rc.mailpit
+#
+
+MAILPIT_BIN="/usr/bin/mailpit"
+MAILPIT_USER="mailpit"
+MAILPIT_HOME="/var/lib/mailpit"
+PIDFILE="/run/mailpit.pid"
+LOGFILE="/var/log/mailpit.log"
+
+start() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "Mailpit is already running."
+    return 0
+  fi
+
+  echo "Starting Mailpit..."
+
+  su -s /bin/sh "$MAILPIT_USER" -c \
+    "exec $MAILPIT_BIN \
+        --listen 127.0.0.1:8025 \
+        --smtp 127.0.0.1:1025 \
+        --database $MAILPIT_HOME/mailpit.db" \
+    >> "$LOGFILE" 2>&1 &
+
+  echo $! > "$PIDFILE"
+  sleep 1
+
+  if kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "Mailpit started."
+  else
+    echo "Mailpit failed to start."
+    rm -f "$PIDFILE"
+    return 1
+  fi
+}
+
+stop() {
+  if [ ! -s "$PIDFILE" ]; then
+    echo "Mailpit is not running."
+    return 0
+  fi
+
+  PID="$(cat "$PIDFILE")"
+
+  echo "Stopping Mailpit..."
+  kill "$PID" 2> /dev/null || true
+
+  rm -f "$PIDFILE"
+  echo "Mailpit stopped."
+}
+
+status() {
+  if [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2> /dev/null; then
+    echo "Mailpit is running (PID $(cat "$PIDFILE"))."
+  else
+    echo "Mailpit is not running."
+    return 1
+  fi
+}
+
+case "$1" in
+  start)
+    start
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    stop
+    sleep 1
+    start
+    ;;
+  status)
+    status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
