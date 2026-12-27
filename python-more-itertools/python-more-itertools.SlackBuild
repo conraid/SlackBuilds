@@ -32,9 +32,9 @@ cd "$CWD" || exit
 
 PRGNAM=more_itertools
 PKGNAM=python-${PRGNAM//_/-}
-SRCVERSION=11.1.0
+SRCVERSION=11.2.1
 VERSION="${SRCVERSION//-/_}"
-BUILD=${BUILD:-3}
+BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
 PKG=$TMP/package-$PKGNAM
@@ -42,9 +42,9 @@ OUTPUT=${OUTPUT:-/tmp}
 
 if [[ -z ${ARCH:-} ]]; then
   case "$( uname -m )" in
-  i?86) ARCH=i686 ;;
-  arm*) ARCH=arm ;;
-     *) ARCH=$( uname -m ) ;;
+    i?86) ARCH=i686 ;;
+    arm*) ARCH=arm ;;
+    *) ARCH=$( uname -m ) ;;
   esac
 fi
 
@@ -69,6 +69,10 @@ find . \
   -exec chmod 755 {} \; -o \
   \( -perm 666 -o -perm 664 -o -perm 600 -o -perm 444 -o -perm 440 -o -perm 400 \) \
   -exec chmod 644 {} \;
+
+# Fix flit-core dependency version
+
+sed -i '/requires/s/flit_core >=4/flit_core >=3/' pyproject.toml
 
 python3 -m build --wheel --no-isolation
 python3 -m installer --destdir "$PKG" dist/*.whl
