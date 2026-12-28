@@ -1,0 +1,131 @@
+#!/bin/bash
+#
+# Start/stop/restart/status collectd.
+#
+# To make collectd start automatically at boot:
+#   chmod 755 /etc/rc.d/rc.collectd
+#
+# Configuration: /etc/collectd.conf
+#
+
+COLLECTD="/usr/sbin/collectd"
+CONFIG="/etc/collectd/collectd.conf"
+PIDFILE="/run/collectd.pid"
+MAXWAIT=30
+
+start() {
+  if [ ! -x "$COLLECTD" ]; then
+    echo "collectd: executable not found: $COLLECTD"
+    return 1
+  fi
+
+  if [ -f "$PIDFILE" ]; then
+    local pid
+    read -r pid < "$PIDFILE"
+
+    if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2> /dev/null; then
+      echo "collectd is already running (PID $pid)."
+      return 0
+    fi
+
+    rm -f "$PIDFILE"
+  fi
+
+  if [ ! -r "$CONFIG" ]; then
+    echo "collectd: configuration file not found: $CONFIG"
+    return 1
+  fi
+
+  echo "Checking collectd configuration..."
+  if ! "$COLLECTD" -t -C "$CONFIG"; then
+    echo "collectd: configuration error, not starting."
+    return 1
+  fi
+
+  echo "Starting collectd..."
+  #"$COLLECTD" -C "$CONFIG" -P "$PIDFILE"
+  "$COLLECTD" -f -C "$CONFIG" -P "$PIDFILE" &
+  echo $! > "$PIDFILE"
+
+  # Wait for the daemon to create its PID file.
+  local i
+  for ((i = 0; i < 5; i++)); do
+    if [ -s "$PIDFILE" ]; then
+      echo "collectd started."
+      return 0
+    fi
+    sleep 1
+  done
+
+  echo "collectd: failed to start."
+  return 1
+}
+
+stop() {
+  if [ ! -f "$PIDFILE" ]; then
+    echo "collectd is not running."
+    return 0
+  fi
+
+  local pid
+  read -r pid < "$PIDFILE"
+
+  if [[ ! $pid =~ ^[0-9]+$ ]] || ! kill -0 "$pid" 2> /dev/null; then
+    echo "Removing stale PID file."
+    rm -f "$PIDFILE"
+    return 0
+  fi
+
+  echo "Stopping collectd (PID $pid)..."
+  kill -TERM "$pid" || return 1
+
+  local i
+  for ((i = 0; i < MAXWAIT; i++)); do
+    if ! kill -0 "$pid" 2> /dev/null; then
+      rm -f "$PIDFILE"
+      echo "collectd stopped."
+      return 0
+    fi
+    sleep 1
+  done
+
+  echo "collectd did not stop within ${MAXWAIT} seconds."
+  return 1
+}
+
+status() {
+  if [ ! -f "$PIDFILE" ]; then
+    echo "collectd is not running."
+    return 1
+  fi
+
+  local pid
+  read -r pid < "$PIDFILE"
+
+  if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2> /dev/null; then
+    echo "collectd is running (PID $pid)."
+    return 0
+  fi
+
+  echo "collectd is not running (stale PID file)."
+  return 1
+}
+
+case "$1" in
+  start)
+    start
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    stop && start
+    ;;
+  status)
+    status
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac

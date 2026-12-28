@@ -1,0 +1,17 @@
+### collectd foreground mode
+
+The Slackware init script starts collectd with the "-f" option and
+backgrounds the process itself, rather than allowing collectd to
+daemonize.
+
+This is a temporary workaround for an issue observed with collectd 6:
+when collectd daemonizes itself, its generic writer threads are not
+properly available in the child process after forking. As a result,
+write plugins such as "rrdtool" and "write_log" fail to process metrics.
+
+Running collectd with "-f" avoids the internal fork and allows writer
+threads to operate normally. The init script handles background
+execution, PID file creation and shutdown using SIGTERM.
+
+This workaround will remain in place until the issue is investigated
+and resolved upstream.

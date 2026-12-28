@@ -29,7 +29,7 @@ CWD=$(cd "$(dirname "$0")" && pwd)
 cd "$CWD" || exit
 
 PKGNAM=collectd
-VERSION=5.13.3
+VERSION=6.5.0
 BUILD=${BUILD:-1}
 TAG=${TAG:-cf}
 TMP=${TMP:-/tmp/pkg}
@@ -97,13 +97,12 @@ if compgen -G "$CWD/patches/*.patch" > /dev/null; then
   fi
 fi
 
-autoreconf -if
 LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   KERNEL_CFLAGS="-I/usr/include" \
   KERNEL_DIR="/usr/src/linux" \
   LUA_LIBS="-llua -lm -ldl" \
   LUA_CFLAGS="-I/usr/include" \
-  CFLAGS="$SLKCFLAGS  -Wno-incompatible-pointer-types" \
+  CFLAGS="$SLKCFLAGS" \
   CXXFLAGS="$SLKCFLAGS" \
   LIBS="-lpthread" \
   ./configure \
@@ -117,15 +116,32 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   --enable-lua \
   --enable-dbi \
   --disable-werror \
+  --enable-compatibility-mode \
   --with-perl-bindings="INSTALLDIRS=vendor INSTALLVENDORMAN3DIR=/usr/man/man3" \
   --host="$ARCH-slackware-linux" \
   --build="$ARCH-slackware-linux"
 
 make -j1
-make DESTDIR="$PKG" install-strip
+make DESTDIR="$PKG" install
 
 # Don't ship .la files:
 rm -f -- "$PKG"/{,usr/}lib"$LIBDIRSUFFIX"/*.la
+
+# Stripping ELF binaries and libraries
+find "$PKG" -type f -print0 | while IFS= read -r -d '' binary; do
+  desc=$(file -b "$binary" 2>/dev/null) || continue
+  case "$desc" in
+    *"current ar archive"*)
+      strip -g "$binary" 2>/dev/null || true
+      ;;
+    *"shared object"*)
+      strip --strip-unneeded "$binary" 2>/dev/null || true
+      ;;
+    *ELF*)
+      strip --strip-all "$binary" 2>/dev/null || true
+      ;;
+  esac
+done
 
 # Compress manual pages, fix symlinks, and remove empty directories
 if [ -d "$PKG/usr/man" ]; then
@@ -145,16 +161,19 @@ find "$PKG" -type f \( -name "perllocal.pod" -o -name ".packlist" -o -name "*.bs
 rm -rf "$PKG/usr/lib/perl5"/5.*
 
 mkdir -p "$PKG/usr/doc/$PKGNAM-$VERSION/examples"
-cp -R AUTHORS COPYING ChangeLog NEWS README TODO contrib "$PKG/usr/doc/$PKGNAM-$VERSION" || true
+cp -R AUTHORS COPYING ChangeLog README* contrib "$PKG/usr/doc/$PKGNAM-$VERSION" || true
 cat "$CWD/$PKGNAM.SlackBuild" > "$PKG/usr/doc/$PKGNAM-$VERSION/$PKGNAM.SlackBuild"
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -depth \( -type f -o -type d \) -empty -delete
 find "$PKG/usr/doc/$PKGNAM-$VERSION" -type f -exec chmod 644 {} \;
 
 # Add or move config files
-install -Dpm644 "$CWD/rc.collectd" "$PKG/etc/rc.d/rc.collectd.new"
+install -Dpm644 "$CWD/files/rc.collectd" "$PKG/etc/rc.d/rc.collectd.new"
 mkdir -p "$PKG/etc/collectd"
 cat contrib/collection.conf | sed 's|/opt/collectd/|/usr/|g;s|/usr/var/|/var/|' > "$PKG/etc/collectd/collection.conf.new"
-mv "$PKG/etc/collectd/collectd.conf"  "$PKG/etc/collectd/collectd.conf.new"
+cat contrib/collection.conf | \
+  sed "s|/opt/collectd/|/usr/|g;s|/usr/var/|/var/|;s|/usr/lib/collectd/|/usr/lib${LIBDIRSUFFIX}/collectd/|" \
+  > "$PKG/etc/collectd/collection.conf.new"
+mv "$PKG/etc/collectd/collectd.conf" "$PKG/etc/collectd/collectd.conf.new"
 
 mkdir -p -- "$PKG/install"
 cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
